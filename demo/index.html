@@ -218,6 +218,9 @@ td.actions { white-space: nowrap; }
 .chip { display: inline-flex; align-items: center; gap: 6px; background: #eef4f2; border: 1px solid var(--border); border-radius: 20px; padding: 5px 12px; font-size: 14px; }
 .chip button { border: 0; background: #fde6e3; color: var(--danger); border-radius: 50%; width: 22px; height: 22px; cursor: pointer; line-height: 1; font-size: 15px; }
 
+.credit{text-align:center;font-size:12px;color:#8a9a95;margin-top:14px;letter-spacing:.5px;direction:ltr}
+.credit.side{color:rgba(255,255,255,.55);margin:auto 0 12px;padding-top:14px}
+
 :root{color-scheme:light}
 body{font-family:'Tajawal','Segoe UI',Tahoma,Arial,sans-serif}
 .sync-state{font-size:12px;color:#1e8e4e;background:#e9f6ef;border-radius:20px;padding:3px 10px;white-space:nowrap}
@@ -249,6 +252,7 @@ input,select,textarea{font-size:16px}
       <label class="remember"><input type="checkbox" name="remember"> تذكرني على هذا الجهاز</label>
       <div class="error-msg" id="loginError"></div>
       <button class="btn primary block" type="submit">دخول</button>
+      <div class="credit">by Mallooki</div>
     </form>
   </div>
 
@@ -257,6 +261,7 @@ input,select,textarea{font-size:16px}
     <aside class="sidebar" id="sidebar">
       <div class="brand"><img class="brand-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlJveWFsIFZpZXciPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJydkdvbGQiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZjNkMjdhIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2M5OWEyZSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPGNpcmNsZSBjeD0iNjAiIGN5PSI2MCIgcj0iNTciIGZpbGw9IiMwZDNmMzYiLz4KICA8Y2lyY2xlIGN4PSI2MCIgY3k9IjYwIiByPSI1MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ1cmwoI3J2R29sZCkiIHN0cm9rZS13aWR0aD0iMi41Ii8+CiAgPCEtLSDYp9mE2KrYp9isIC0tPgogIDxwYXRoIGQ9Ik00MCAzNCBMNDYgMjAgTDUzIDMwIEw2MCAxNSBMNjcgMzAgTDc0IDIwIEw4MCAzNCBaIiBmaWxsPSJ1cmwoI3J2R29sZCkiLz4KICA8cmVjdCB4PSI0MCIgeT0iMzUiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0IiByeD0iMS41IiBmaWxsPSJ1cmwoI3J2R29sZCkiLz4KICA8Y2lyY2xlIGN4PSI0NiIgY3k9IjE5IiByPSIyLjYiIGZpbGw9IiNmM2QyN2EiLz48Y2lyY2xlIGN4PSI2MCIgY3k9IjE0IiByPSIyLjgiIGZpbGw9IiNmM2QyN2EiLz48Y2lyY2xlIGN4PSI3NCIgY3k9IjE5IiByPSIyLjYiIGZpbGw9IiNmM2QyN2EiLz4KICA8IS0tINin2YTYo9io2LHYp9isIC0tPgogIDxyZWN0IHg9IjM1IiB5PSI1NiIgd2lkdGg9IjE0IiBoZWlnaHQ9IjM0IiBmaWxsPSIjZjdmM2U2Ii8+CiAgPHJlY3QgeD0iNTMiIHk9IjQ0IiB3aWR0aD0iMTQiIGhlaWdodD0iNDYiIGZpbGw9IiNmZmZmZmYiLz4KICA8cmVjdCB4PSI3MSIgeT0iNTIiIHdpZHRoPSIxNCIgaGVpZ2h0PSIzOCIgZmlsbD0iI2Y3ZjNlNiIvPgogIDxnIGZpbGw9IiMwZDNmMzYiPgogICAgPHJlY3QgeD0iMzgiIHk9IjYwIiB3aWR0aD0iMyIgaGVpZ2h0PSIzIi8+PHJlY3QgeD0iNDMiIHk9IjYwIiB3aWR0aD0iMyIgaGVpZ2h0PSIzIi8+PHJlY3QgeD0iMzgiIHk9IjY2IiB3aWR0aD0iMyIgaGVpZ2h0PSIzIi8+PHJlY3QgeD0iNDMiIHk9IjY2IiB3aWR0aD0iMyIgaGVpZ2h0PSIzIi8+PHJlY3QgeD0iMzgiIHk9IjcyIiB3aWR0aD0iMyIgaGVpZ2h0PSIzIi8+PHJlY3QgeD0iNDMiIHk9IjcyIiB3aWR0aD0iMyIgaGVpZ2h0PSIzIi8+CiAgICA8cmVjdCB4PSI1NiIgeT0iNDgiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiLz48cmVjdCB4PSI2MSIgeT0iNDgiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiLz48cmVjdCB4PSI1NiIgeT0iNTQiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiLz48cmVjdCB4PSI2MSIgeT0iNTQiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiLz48cmVjdCB4PSI1NiIgeT0iNjAiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiLz48cmVjdCB4PSI2MSIgeT0iNjAiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiLz48cmVjdCB4PSI1NiIgeT0iNjYiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiLz48cmVjdCB4PSI2MSIgeT0iNjYiIHdpZHRoPSIzIiBoZWlnaHQ9IjMiLz4KICAgIDxyZWN0IHg9Ijc0IiB5PSI1NiIgd2lkdGg9IjMiIGhlaWdodD0iMyIvPjxyZWN0IHg9Ijc5IiB5PSI1NiIgd2lkdGg9IjMiIGhlaWdodD0iMyIvPjxyZWN0IHg9Ijc0IiB5PSI2MiIgd2lkdGg9IjMiIGhlaWdodD0iMyIvPjxyZWN0IHg9Ijc5IiB5PSI2MiIgd2lkdGg9IjMiIGhlaWdodD0iMyIvPjxyZWN0IHg9Ijc0IiB5PSI2OCIgd2lkdGg9IjMiIGhlaWdodD0iMyIvPjxyZWN0IHg9Ijc5IiB5PSI2OCIgd2lkdGg9IjMiIGhlaWdodD0iMyIvPgogIDwvZz4KICA8IS0tINin2YTYo9mB2YIgKNin2YTYpdi32YTYp9mE2KkpIC0tPgogIDxwYXRoIGQ9Ik0yMiA5MiBRNjAgNzggOTggOTIiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNydkdvbGQpIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik0zMCA5OSBRNjAgOTAgOTAgOTkiIGZpbGw9Im5vbmUiIHN0cm9rZT0idXJsKCNydkdvbGQpIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjciLz4KPC9zdmc+Cg==" alt=""><div><div id="brandName">رويال فيو</div><div class="brand-sub">للتجارة العامة والاستثمار العقاري</div></div></div>
       <nav class="nav" id="nav"></nav>
+      <div class="credit side">by Mallooki</div>
     </aside>
     <div class="main">
       <header class="topbar">
