@@ -1,0 +1,23 @@
+{
+  "name": "aqarat-manager",
+  "version": "1.0.0",
+  "description": "برنامج إدارة العقارات - ويب اب",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "html2pdf.js": "^0.14.0",
+    "leaflet": "^1.9.4",
+    "multer": "^2.5.0"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "private": true
+}

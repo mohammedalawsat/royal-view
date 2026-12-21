@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>رويال فيو</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- صفحة الدخول -->
+  <div id="login" class="login-wrap hidden">
+    <form class="login-card" id="loginForm">
+      <img class="login-logo" src="/logo.svg" alt="Royal View">
+      <h1 id="loginTitle">رويال فيو</h1>
+      <p class="login-en">ROYAL VIEW</p>
+      <p>للتجارة العامة والاستثمار العقاري</p>
+      <label class="f">اسم المستخدم</label>
+      <input class="input" name="username" autocomplete="username" required autofocus>
+      <div style="height:12px"></div>
+      <label class="f">كلمة المرور</label>
+      <div class="pw-wrap"><input class="input" type="password" name="password" autocomplete="current-password" required><button type="button" class="eye" id="eyeBtn" title="إظهار كلمة المرور" aria-label="إظهار كلمة المرور"></button></div>
+      <label class="remember"><input type="checkbox" name="remember"> تذكرني على هذا الجهاز</label>
+      <div class="error-msg" id="loginError"></div>
+      <button class="btn primary block" type="submit">دخول</button>
+    </form>
+  </div>
+
+  <!-- البرنامج -->
+  <div id="app" class="layout hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><img class="brand-logo" src="/logo.svg" alt=""><div><div id="brandName">رويال فيو</div><div class="brand-sub">للتجارة العامة والاستثمار العقاري</div></div></div>
+      <nav class="nav" id="nav"></nav>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="btn menu-btn" id="menuBtn">☰</button>
+        <h2 id="pageTitle"></h2>
+        <div class="userbox">
+          <span class="name" id="userName"></span>
+          <button class="btn sm" id="profileBtn" title="تغيير كلمة المرور">🔑</button>
+          <button class="btn sm" id="logoutBtn">خروج</button>
+        </div>
+      </header>
+      <main class="content" id="content"></main>
+    </div>
+  </div>
+
+  <div id="modals"></div>
+  <div id="printArea"></div>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script>window.LOGO_URL = "/logo.svg";</script>
+  <script>window.HTML2PDF_SRC = "/vendor/html2pdf/html2pdf.bundle.min.js";</script>
+  <script src="/app.js"></script>
+</body>
+</html>

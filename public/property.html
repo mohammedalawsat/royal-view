@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تفاصيل العقار</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .pub { max-width: 960px; margin: 0 auto; padding: 18px; }
+    .hero { background: linear-gradient(135deg, #0f5c4d, #0b3b33); color: #fff; border-radius: 16px; padding: 22px; margin-bottom: 18px; }
+    .hero h1 { margin: 0 0 6px; font-size: 24px; }
+    .hero .price { font-size: 22px; color: #f3d27a; font-weight: 700; margin-top: 10px; }
+    .specs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .spec { background: #f7faf9; border-radius: 10px; padding: 10px; }
+    .spec .l { color: var(--muted); font-size: 12px; } .spec .v { font-weight: 700; margin-top: 3px; }
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+    .gallery img, .gallery video { width: 100%; border-radius: 10px; display: block; background: #000; max-height: 420px; object-fit: cover; }
+    .vid-embed { position: relative; padding-top: 56.25%; border-radius: 12px; overflow: hidden; }
+    .vid-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <div class="pub" id="root"><div class="empty">جاري التحميل...</div></div>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script>
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const token = location.pathname.split('/').pop();
+    function ytEmbed(url) {
+      const m = String(url || '').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
+      return m ? 'https://www.youtube.com/embed/' + m[1] : null;
+    }
+    fetch('/api/public/property/' + encodeURIComponent(token)).then((r) => r.json()).then((d) => {
+      if (d.error) { document.getElementById('root').innerHTML = `<div class="empty">${esc(d.error)}</div>`; return; }
+      const p = d.property, cur = d.company.currency || '';
+      const money = (v) => v ? Number(v).toLocaleString('en-US') + ' ' + cur : '';
+      document.title = p.title + ' - ' + (d.company.name || '');
+      const spec = (l, v) => v ? `<div class="spec"><div class="l">${l}</div><div class="v">${esc(v)}</div></div>` : '';
+      const ll = String(p.location || '').split(',').map(Number);
+      const hasLoc = p.location && ll.length === 2 && ll.every((n) => !isNaN(n));
+      const yt = ytEmbed(p.video_url);
+      const price = p.purpose === 'بيع' ? money(p.sale_price) : (p.rent_price ? money(p.rent_price) + ' / شهرياً' : '');
+      document.getElementById('root').innerHTML = `
+        <div class="hero"><div style="display:flex;gap:10px;align-items:center;opacity:.9"><img src="/logo.svg" width="40" height="40" alt="">${esc(d.company.name)}</div><h1>${esc(p.title)}</h1>
+          <div>${esc(p.property_type || '')} · لل${esc(p.purpose || '')} · ${esc([p.city, p.district].filter(Boolean).join(' - '))}</div>
+          ${price ? `<div class="price">${price}</div>` : ''}
+          ${d.offers.map((o) => `<div style="margin-top:8px"><span class="badge warn">🔥 عرض: ${esc(o.title)} - ${money(o.price)}${o.end_date ? ' (لغاية ' + esc(o.end_date) + ')' : ''}</span></div>`).join('')}
+        </div>
+        ${yt ? `<div class="card"><h3>🎬 فيديو العقار</h3><div class="vid-embed"><iframe src="${yt}" allowfullscreen></iframe></div></div>` : ''}
+        ${d.media.length ? `<div class="card"><h3>📷 الصور والفيديو</h3><div class="gallery">${d.media.map((m) => m.kind === 'video'
+          ? `<video src="/uploads/${esc(m.filename)}?t=${esc(token)}" controls preload="metadata"></video>`
+          : `<a href="/uploads/${esc(m.filename)}?t=${esc(token)}" target="_blank"><img src="/uploads/${esc(m.filename)}?t=${esc(token)}" alt=""></a>`).join('')}</div></div>` : ''}
+        <div class="card"><h3>📋 المواصفات</h3><div class="specs">
+          ${spec('الرمز', p.code)}${spec('النوع', p.property_type)}${spec('الغرض', p.purpose)}${spec('الحالة', p.status)}${spec('المساحة', p.area_m2 ? p.area_m2 + ' م²' : '')}
+          ${spec('الغرف', p.rooms)}${spec('الحمامات', p.bathrooms)}${spec('الطابق', p.floor)}${spec('مؤثث', p.furnished)}
+          ${spec('سعر الإيجار', money(p.rent_price))}${spec('سعر البيع', money(p.sale_price))}
+        </div>${p.description ? `<p style="white-space:pre-line;margin-top:14px">${esc(p.description)}</p>` : ''}</div>
+        ${hasLoc ? `<div class="card"><h3>📍 الموقع</h3><div id="m" style="height:320px;border-radius:10px"></div>
+          <div style="margin-top:10px"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${ll[0]},${ll[1]}">فتح في خرائط كوكل ↗</a></div></div>` : ''}
+        <div class="card"><h3>📞 للتواصل</h3><div>${esc(d.company.name)}</div>${d.company.phone ? `<div style="margin-top:6px"><a class="btn wa" href="https://wa.me/${esc(d.company.phone.replace(/\D/g, ''))}">واتساب</a> <a class="btn" href="tel:${esc(d.company.phone)}">📞 ${esc(d.company.phone)}</a></div>` : ''}
+          ${d.company.address ? `<div class="muted" style="margin-top:6px">${esc(d.company.address)}</div>` : ''}
+          ${p.facebook_url ? `<div style="margin-top:10px"><a class="btn fb" href="${esc(p.facebook_url)}" target="_blank" rel="noopener">شوف البوست على فيسبوك</a></div>` : ''}</div>`;
+      if (hasLoc) {
+        const map = L.map('m').setView(ll, 16);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+        L.marker(ll).addTo(map);
+      }
+    });
+  </script>
+</body>
+</html>
