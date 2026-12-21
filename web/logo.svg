@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Royal View">
+  <defs>
+    <linearGradient id="rvGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3d27a"/>
+      <stop offset="1" stop-color="#c99a2e"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="60" r="57" fill="#0d3f36"/>
+  <circle cx="60" cy="60" r="52" fill="none" stroke="url(#rvGold)" stroke-width="2.5"/>
+  <!-- التاج -->
+  <path d="M40 34 L46 20 L53 30 L60 15 L67 30 L74 20 L80 34 Z" fill="url(#rvGold)"/>
+  <rect x="40" y="35" width="40" height="4" rx="1.5" fill="url(#rvGold)"/>
+  <circle cx="46" cy="19" r="2.6" fill="#f3d27a"/><circle cx="60" cy="14" r="2.8" fill="#f3d27a"/><circle cx="74" cy="19" r="2.6" fill="#f3d27a"/>
+  <!-- الأبراج -->
+  <rect x="35" y="56" width="14" height="34" fill="#f7f3e6"/>
+  <rect x="53" y="44" width="14" height="46" fill="#ffffff"/>
+  <rect x="71" y="52" width="14" height="38" fill="#f7f3e6"/>
+  <g fill="#0d3f36">
+    <rect x="38" y="60" width="3" height="3"/><rect x="43" y="60" width="3" height="3"/><rect x="38" y="66" width="3" height="3"/><rect x="43" y="66" width="3" height="3"/><rect x="38" y="72" width="3" height="3"/><rect x="43" y="72" width="3" height="3"/>
+    <rect x="56" y="48" width="3" height="3"/><rect x="61" y="48" width="3" height="3"/><rect x="56" y="54" width="3" height="3"/><rect x="61" y="54" width="3" height="3"/><rect x="56" y="60" width="3" height="3"/><rect x="61" y="60" width="3" height="3"/><rect x="56" y="66" width="3" height="3"/><rect x="61" y="66" width="3" height="3"/>
+    <rect x="74" y="56" width="3" height="3"/><rect x="79" y="56" width="3" height="3"/><rect x="74" y="62" width="3" height="3"/><rect x="79" y="62" width="3" height="3"/><rect x="74" y="68" width="3" height="3"/><rect x="79" y="68" width="3" height="3"/>
+  </g>
+  <!-- الأفق (الإطلالة) -->
+  <path d="M22 92 Q60 78 98 92" fill="none" stroke="url(#rvGold)" stroke-width="3" stroke-linecap="round"/>
+  <path d="M30 99 Q60 90 90 99" fill="none" stroke="url(#rvGold)" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+</svg>

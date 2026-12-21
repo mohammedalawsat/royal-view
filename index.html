@@ -1923,7 +1923,7 @@ function emptyDb() {
   return db;
 }
 // أول تشغيل: قاعدة فارغة بس بيها حساب المدير والأدوار والإعدادات
-async function firstRun() {
+async function firstRun(adminName) {
   const db = emptyDb();
   const staff = {}; const viewer = {};
   for (const m of Object.keys(SCH.PERMISSION_MODULES)) {
@@ -1933,10 +1933,16 @@ async function firstRun() {
   staff.settings = { view: false, create: false, edit: false, delete: false };
   staff.commissions = { view: false, create: false, edit: false, delete: false };
   db.roles = [{ id: 1, name: 'مدير النظام', permissions: fullPerms() }, { id: 2, name: 'موظف مبيعات', permissions: staff }, { id: 3, name: 'مشاهد فقط', permissions: viewer }];
-  db.users = [{ id: 1, username: 'admin', pwh: await hashPw('admin123'), full_name: 'مدير النظام', phone: '', role_id: 1, active: 1, created_at: nowStamp() }];
+  db.users = [{ id: 1, username: adminName || 'admin', ...(RVA() ? { uid: RVA().uid() } : { pwh: await hashPw('admin123') }), full_name: 'مدير النظام', phone: '', role_id: 1, active: 1, created_at: nowStamp() }];
   db.settings = { company_name: 'رويال فيو للتجارة العامة والاستثمار العقاري', company_phone: '', company_address: '', currency: 'د.ع', alert_days: '30', map_center: '33.3152,44.3661', usd_rate: '1500', contract_city: 'بغداد', google_maps_key: '' };
   return db;
 }
+
+const RVA = () => window.RV_AUTH || null;
+const blobUrl = async (id) => (window.RV_BLOB_URL ? window.RV_BLOB_URL(id) : '/_blob/' + id);
+const ADMIN_ROLE = 'مدير النظام';
+const isAdminRole = (roleId) => (DB.roles.find((r) => r.id === Number(roleId)) || {}).name === ADMIN_ROLE;
+let LOADED = false;
 
 let DB = emptyDb();
 let SESSION_USER = null;
@@ -2034,7 +2040,7 @@ function cloudScreen(msg, sub) {
   el.querySelector('#cloudSub').textContent = sub || '';
 }
 
-async function startCloud() {
+async function startCloud(adminName) {
   cloudScreen('جاري الاتصال بقاعدة البيانات...');
   CLOUD = window.claude && window.claude.use ? await window.claude.use('db') : null;
   if (!CLOUD) { cloudScreen('قاعدة البيانات مو متاحة هنا', 'سجل دخول بحساب Claude وافتح البرنامج من نفس الرابط حتى تنحفظ البيانات.'); return false; }
@@ -2061,13 +2067,14 @@ async function startCloud() {
   const slow = setTimeout(() => cloudScreen('الاتصال بطيء...', 'دا ننتظر رد قاعدة البيانات، تأكد من الإنترنت.'), 10000);
   await ready; clearTimeout(slow);
   if (metaExists === false && !DB.users.length) {
-    const init = await firstRun();
+    const init = await firstRun(adminName);
     DB.settings = init.settings; DB.roles = init.roles; DB.users = init.users;
     diffAndQueue();
   }
   for (const m of Object.keys(SCH.modules)) if (DB.seq[m] == null) DB.seq[m] = 0;
   if (DB.seq.files == null) DB.seq.files = 0;
   const el = document.getElementById('cloudScreen'); if (el) el.remove();
+  LOADED = true;
   return true;
 }
 function nextId(mod) {
@@ -2154,6 +2161,24 @@ const between = (d, a, b) => d && d >= a && d <= b;
 
 async function handle(method, path, q, body) {
   const seg = path.split('/').filter(Boolean).slice(1); // بعد api
+  if (seg[0] === 'login' && method === 'POST' && RVA()) {
+    const uname = String(body.username || '').trim(); const pw = String(body.password || '');
+    if (!uname || !pw) E(400, 'اكتب اسم المستخدم وكلمة المرور');
+    let fresh = false;
+    try { await RVA().signIn(uname, pw); } catch (e) {
+      if (await RVA().isEmpty().catch(() => false)) {
+        if (pw.length < 6) E(400, 'أول دخول ينشئ حساب المدير: كلمة المرور لازم 6 أحرف أو أكثر');
+        await RVA().bootstrap(uname, pw); fresh = true;
+      } else E(401, e && e.network ? 'ما گدرنا نوصل للسيرفر، تأكد من الإنترنت' : 'اسم المستخدم أو كلمة المرور غير صحيحة');
+    }
+    if (!LOADED && !(await startCloud(fresh ? uname : null))) E(500, 'تعذر الاتصال بقاعدة البيانات');
+    const u = DB.users.find((x) => x.uid === RVA().uid()) || DB.users.find((x) => x.username === uname);
+    if (!u) { await RVA().signOut(); E(403, 'هذا الحساب غير مضاف بالبرنامج، راجع مدير النظام'); }
+    if (!u.active) { await RVA().signOut(); E(403, 'هذا الحساب موقوف، راجع مدير النظام'); }
+    SESSION_USER = u.id;
+    logA(u, 'تسجيل دخول', 'users', u.id); save();
+    return { ok: true };
+  }
   if (seg[0] === 'login' && method === 'POST') {
     const u = DB.users.find((x) => x.username === String(body.username || '').trim());
     if (!u || !(await pwOk(u, body.password || ''))) E(401, 'اسم المستخدم أو كلمة المرور غير صحيحة');
@@ -2162,6 +2187,7 @@ async function handle(method, path, q, body) {
     logA(u, 'تسجيل دخول', 'users', u.id); save();
     return { ok: true };
   }
+  if (seg[0] === 'logout' && RVA()) { SESSION_USER = null; await RVA().signOut().catch(() => {}); setTimeout(() => location.reload(), 30); return { ok: true }; }
   if (seg[0] === 'logout') { SESSION_USER = null; try { sessionStorage.removeItem(DEMO_KEY + '-u'); localStorage.removeItem(DEMO_KEY + '-u'); } catch { /* */ } return { ok: true }; }
   const u = curUser();
 
@@ -2189,6 +2215,11 @@ async function handle(method, path, q, body) {
   }
   if (seg[0] === 'me' && seg[1] === 'password') {
     const row = DB.users.find((x) => x.id === u.id);
+    if (RVA()) {
+      try { await RVA().signIn(row.username, String(body.current || '')); } catch { E(400, 'كلمة المرور الحالية غير صحيحة'); }
+      if (!body.next || String(body.next).length < 6) E(400, 'كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل');
+      await RVA().updateOwnPassword(String(body.next)); return { ok: true };
+    }
     if (!(await pwOk(row, body.current || ''))) E(400, 'كلمة المرور الحالية غير صحيحة');
     if (!body.next || String(body.next).length < 6) E(400, 'كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل');
     row.pwh = await hashPw(body.next); delete row.password; save(); return { ok: true };
@@ -2251,7 +2282,8 @@ async function handle(method, path, q, body) {
     if (seg[1] === 'log') { needP(u, 'settings', 'view'); return DB.log; }
     if (seg[1] === 'reset') {
       if (u.role_name !== 'مدير النظام') E(403, 'مسح البيانات لمدير النظام فقط');
-      if (!(await pwOk(DB.users.find((x) => x.id === u.id), body.password || ''))) E(400, 'كلمة المرور غير صحيحة');
+      if (RVA()) { try { await RVA().signIn(u.username, String(body.password || '')); } catch { E(400, 'كلمة المرور غير صحيحة'); } }
+      else if (!(await pwOk(DB.users.find((x) => x.id === u.id), body.password || ''))) E(400, 'كلمة المرور غير صحيحة');
       if (String(body.confirm || '').trim() !== 'مسح') E(400, 'اكتب كلمة "مسح" للتأكيد');
       for (const m of Object.keys(SCH.modules)) { DB.t[m] = []; DB.seq[m] = 0; }
       DB.log = [];
@@ -2269,7 +2301,8 @@ async function handle(method, path, q, body) {
         if (String(body.password).length < 6) E(400, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل');
         if (DB.users.some((x) => x.username === String(body.username).trim())) E(400, 'اسم المستخدم موجود مسبقاً');
         const nid = Math.max(0, ...DB.users.map((x) => x.id)) + 1;
-        DB.users.push({ id: nid, username: String(body.username).trim(), pwh: await hashPw(body.password), full_name: body.full_name || null, phone: body.phone || null, role_id: body.role_id || null, active: body.active === 0 ? 0 : 1, permissions: body.permissions || null, created_at: nowStamp() });
+        const auth = RVA() ? { uid: await RVA().createUser(String(body.username).trim(), String(body.password), isAdminRole(body.role_id), body.active !== 0) } : { pwh: await hashPw(body.password) };
+        DB.users.push({ id: nid, username: String(body.username).trim(), ...auth, full_name: body.full_name || null, phone: body.phone || null, role_id: body.role_id || null, active: body.active === 0 ? 0 : 1, permissions: body.permissions || null, created_at: nowStamp() });
         logA(u, 'إضافة مستخدم', 'users', nid); save(); return { id: nid };
       }
       if (method === 'PUT') {
@@ -2278,12 +2311,15 @@ async function handle(method, path, q, body) {
         if (id === u.id && body.active === 0) E(400, 'لا يمكنك إيقاف حسابك');
         if (body.username && DB.users.some((y) => y.username === String(body.username).trim() && y.id !== id)) E(400, 'اسم المستخدم موجود مسبقاً');
         if (body.password && String(body.password).length < 6) E(400, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+        if (RVA() && body.username && String(body.username).trim() !== x.username) E(400, 'ما يصير تغيير اسم المستخدم، احذف الحساب وسوّي واحد جديد');
+        if (RVA() && x.uid) { await RVA().setMember(x.uid, body.active !== 0, isAdminRole(body.role_id)); if (body.password) await RVA().setPassword(x.uid, String(body.password)); }
         Object.assign(x, { username: body.username ? String(body.username).trim() : x.username, full_name: body.full_name || null, phone: body.phone || null, role_id: body.role_id || null, active: body.active === 0 ? 0 : 1, permissions: body.permissions || null });
-        if (body.password) { x.pwh = await hashPw(body.password); delete x.password; }
+        if (body.password && !RVA()) { x.pwh = await hashPw(body.password); delete x.password; }
         logA(u, 'تعديل مستخدم', 'users', id); save(); return { ok: true };
       }
       if (method === 'DELETE') {
         needP(u, 'settings', 'delete'); if (id === u.id) E(400, 'لا يمكنك حذف حسابك');
+        { const victim = DB.users.find((y) => y.id === id); if (RVA() && victim && victim.uid) await RVA().deleteUser(victim.uid); }
         DB.users = DB.users.filter((y) => y.id !== id); logA(u, 'حذف مستخدم', 'users', id); save(); return { ok: true };
       }
     }
@@ -2325,7 +2361,7 @@ async function handle(method, path, q, body) {
     }
     const mod = seg[1]; const rid = Number(seg[2]);
     if (method === 'GET') {
-      return DB.files.filter((m) => m.kind === 'media' && m.module === mod && m.record_id === rid).map((m) => ({ id: m.id, kind: m.mtype, url: '/_blob/' + m.asset, original_name: m.name }));
+      return Promise.all(DB.files.filter((m) => m.kind === 'media' && m.module === mod && m.record_id === rid).map(async (m) => ({ id: m.id, kind: m.mtype, url: await blobUrl(m.asset), original_name: m.name })));
     }
     needP(u, mod, 'edit');
     if (!ASSETS) E(403, 'رفع الصور والفيديو متاح لصاحب البرنامج والمحررين فقط');
@@ -2604,13 +2640,30 @@ document.addEventListener('click', async (e) => {
   try {
     const d = DB.files.find((x) => x.id === id);
     if (!d) throw new Error('الملف غير موجود');
-    const res = await fetch('/_blob/' + d.asset);
+    const res = await fetch(await blobUrl(d.asset));
     if (!res.ok) throw new Error('ما گدرت أفتح الملف');
     await saveFile(await res.blob(), (d.title || 'document') + '.pdf');
   } catch (err) { toast(err.message, true); }
 });
 
-startCloud().then((ok) => { if (ok) boot(); });
+// ---- التشغيل ----
+async function rvStart() {
+  if (RVA()) {
+    let has = false;
+    try { has = await RVA().resume(); } catch { has = false; }
+    if (has) {
+      if (!(await startCloud())) return;
+      const u = DB.users.find((x) => x.uid === RVA().uid());
+      SESSION_USER = u && u.active ? u.id : null;
+      if (!SESSION_USER) await RVA().signOut().catch(() => {});
+    }
+    if (RVA().onLoginScreen) RVA().onLoginScreen();
+    return boot();
+  }
+  if (await startCloud()) boot();
+}
+
+rvStart();
 </script>
 </body>
 </html>

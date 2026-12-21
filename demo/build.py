@@ -56,7 +56,7 @@ const SCHEMA = (function () {{
 }})();
 {app}
 {demo}
-startCloud().then((ok) => {{ if (ok) boot(); }});
+rvStart();
 </script>
 </body>
 </html>

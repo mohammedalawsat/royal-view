@@ -81,3 +81,16 @@
 
 الخريطة تستخدم OpenStreetMap مع خيار "قمر صناعي"، وما تحتاج مفتاح مدفوع. كل عقار بيه زر "فتح في خرائط كوكل".
 البحث عن المناطق وتعبئة المدينة والمنطقة تلقائياً يحتاج إنترنت.
+
+## النسخة الأونلاين على Supabase (رابط عام لأي موظف)
+
+مجلد `web/` موقع جاهز يشتغل على Supabase: البيانات بقاعدة Postgres، والصور والفيديو وملفات PDF بـStorage، وتسجيل الدخول بـSupabase Auth.
+
+1. سوّ مشروع على supabase.com.
+2. من **SQL Editor** الصق محتوى `supabase/setup.sql` واضغط Run.
+3. من **Authentication → Sign In / Providers → Email** طفي **Confirm email**.
+4. من **Project Settings → API** انسخ Project URL و anon (publishable) key وحطهم بـ`web/config.js`.
+5. استضافة مجانية: اربط هذا المستودع بـNetlify أو Vercel (الإعدادات جاهزة بـ`netlify.toml` و`vercel.json`، ومجلد النشر هو `web`).
+6. افتح الرابط: أول اسم مستخدم وكلمة مرور تكتبهم يصير حساب المدير، وبعدها تضيف الموظفين من الإعدادات.
+
+لإعادة البناء بعد أي تعديل: `python3 web-src/build_web.py`
