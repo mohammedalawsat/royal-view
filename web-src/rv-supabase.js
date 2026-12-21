@@ -45,24 +45,17 @@
       return !!(data && data.empty);
     },
     async bootstrap(username, password) {
-      const { data, error } = await sb.auth.signUp({ email: toEmail(username), password });
+      const { data, error } = await sb.rpc('rv_bootstrap_admin', { p_email: toEmail(username), p_password: password });
       if (error) throw errOf(error, 'تعذر إنشاء حساب المدير');
-      if (!data.session) throw new Error('فعّل خيار الدخول بدون تأكيد الإيميل بـSupabase (Confirm email = Off) وجرب مرة ثانية');
-      UID = data.user.id;
-      const r = await sb.rpc('rv_claim_admin');
-      if (r.error || !r.data) throw new Error('النظام مُعد مسبقاً، سجل دخول بحسابك');
+      if (!data) throw new Error('النظام مُعد مسبقاً، سجل دخول بحسابك');
+      await this.signIn(username, password);
     },
     async signOut() { UID = null; await sb.auth.signOut(); },
     async updateOwnPassword(pw) { const { error } = await sb.auth.updateUser({ password: pw }); if (error) throw errOf(error); },
     async createUser(username, password, isAdmin, active) {
-      // عميل ثاني حتى ما يطلع المدير من حسابه
-      const tmp = window.supabase.createClient(URL_, KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'rv-tmp' } });
-      const { data, error } = await tmp.auth.signUp({ email: toEmail(username), password });
-      if (error) throw errOf(error, 'تعذر إنشاء الحساب');
-      if (!data.user || (data.user.identities && !data.user.identities.length)) throw new Error('اسم المستخدم مستخدم سابقاً');
-      const r = await sb.rpc('rv_add_member', { p_uid: data.user.id, p_admin: !!isAdmin, p_active: !!active });
-      if (r.error) throw errOf(r.error);
-      return data.user.id;
+      const { data, error } = await sb.rpc('rv_create_user', { p_email: toEmail(username), p_password: password, p_admin: !!isAdmin, p_active: !!active });
+      if (error) throw (/taken/.test(error.message) ? new Error('اسم المستخدم مستخدم سابقاً') : errOf(error, 'تعذر إنشاء الحساب'));
+      return data;
     },
     async setMember(uid, active, isAdmin) { const { error } = await sb.rpc('rv_set_member', { p_uid: uid, p_active: !!active, p_admin: !!isAdmin }); if (error) throw errOf(error); },
     async setPassword(uid, pw) { const { error } = await sb.rpc('rv_set_password', { p_uid: uid, p_password: pw }); if (error) throw errOf(error); },

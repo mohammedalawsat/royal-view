@@ -88,7 +88,7 @@
 
 1. سوّ مشروع على supabase.com.
 2. من **SQL Editor** الصق محتوى `supabase/setup.sql` واضغط Run.
-3. من **Authentication → Sign In / Providers → Email** طفي **Confirm email**.
+3. (ما يحتاج تطفي تأكيد الإيميل، الحسابات تنسوى من داخل البرنامج)
 4. من **Project Settings → API** انسخ Project URL و anon (publishable) key وحطهم بـ`web/config.js`.
 5. استضافة مجانية: اربط هذا المستودع بـNetlify أو Vercel (الإعدادات جاهزة بـ`netlify.toml` و`vercel.json`، ومجلد النشر هو `web`).
 6. افتح الرابط: أول اسم مستخدم وكلمة مرور تكتبهم يصير حساب المدير، وبعدها تضيف الموظفين من الإعدادات.

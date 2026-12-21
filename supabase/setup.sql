@@ -117,3 +117,47 @@ create policy rv_files_insert on storage.objects for insert to authenticated
 drop policy if exists rv_files_delete on storage.objects;
 create policy rv_files_delete on storage.objects for delete to authenticated
   using (bucket_id = 'rv-files' and public.rv_is_member());
+
+-- 7) إنشاء الحسابات من داخل البرنامج (بدون إيميلات تأكيد)
+create or replace function public.rv_new_auth_user(p_email text, p_password text) returns uuid
+language plpgsql security definer set search_path = public, auth, extensions as $$
+declare v_id uuid := gen_random_uuid();
+begin
+  if length(p_password) < 6 then raise exception 'password too short'; end if;
+  if exists (select 1 from auth.users where lower(email) = lower(p_email)) then raise exception 'username taken'; end if;
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+    confirmation_token, recovery_token, email_change_token_new, email_change)
+  values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated', lower(p_email),
+    extensions.crypt(p_password, extensions.gen_salt('bf')), now(),
+    '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
+  insert into auth.identities (id, provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  values (gen_random_uuid(), v_id::text, v_id, json_build_object('sub', v_id::text, 'email', lower(p_email), 'email_verified', true)::jsonb, 'email', now(), now(), now());
+  return v_id;
+end $$;
+revoke all on function public.rv_new_auth_user(text, text) from public, anon, authenticated;
+
+-- أول تشغيل: ينشئ حساب المدير إذا النظام فارغ
+create or replace function public.rv_bootstrap_admin(p_email text, p_password text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  lock table public.rv_members in exclusive mode;
+  if exists (select 1 from public.rv_members) then return false; end if;
+  v_id := public.rv_new_auth_user(p_email, p_password);
+  insert into public.rv_members (uid, is_admin, active) values (v_id, true, true);
+  return true;
+end $$;
+grant execute on function public.rv_bootstrap_admin(text, text) to anon, authenticated;
+
+-- المدير يضيف موظف
+create or replace function public.rv_create_user(p_email text, p_password text, p_admin boolean, p_active boolean) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  if not public.rv_is_admin() then raise exception 'not allowed'; end if;
+  v_id := public.rv_new_auth_user(p_email, p_password);
+  insert into public.rv_members (uid, is_admin, active) values (v_id, p_admin, p_active);
+  return v_id;
+end $$;
+revoke all on function public.rv_create_user(text, text, boolean, boolean) from anon;
