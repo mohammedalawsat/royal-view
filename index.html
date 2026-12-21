@@ -431,27 +431,35 @@ const modules = {
   },
 
   contracts: {
-    label: 'عقود الإيجار',
+    label: 'العقود',
     single: 'عقد',
     icon: '📄',
     display: 'contract_no',
     docs: ['contract', 'invoice'],
     fields: [
+      // نوع العقد يحدد الحقول اللي تطلع (showIf)
+      { name: 'contract_type', label: 'نوع العقد', type: 'select', options: ['إيجار', 'بيع', 'استثمار', 'أخرى'], default: 'إيجار', required: true, list: true },
       { name: 'contract_no', label: 'رقم العقد', type: 'text', required: true, list: true },
+      { name: 'subject', label: 'موضوع العقد', type: 'text', required: true, showIf: { contract_type: ['أخرى'] } },
       { name: 'property_id', label: 'العقار', type: 'ref', ref: 'properties', required: true, list: true },
-      { name: 'owner_id', label: 'المالك (المؤجر)', type: 'ref', ref: 'owners', list: true },
-      { name: 'client_id', label: 'المستأجر (الطرف الثاني)', type: 'ref', ref: 'clients', required: true, list: true },
-      { name: 'start_date', label: 'تاريخ البداية', type: 'date', required: true, list: true },
-      { name: 'end_date', label: 'تاريخ الانتهاء', type: 'date', required: true, list: true },
+      { name: 'owner_id', label: 'الطرف الأول (المالك)', type: 'ref', ref: 'owners', list: true },
+      { name: 'client_id', label: 'الطرف الثاني (المستأجر / المشتري)', type: 'ref', ref: 'clients', required: true, list: true },
+      { name: 'start_date', label: 'تاريخ العقد / البداية', type: 'date', required: true, list: true, default: 'today' },
+      { name: 'end_date', label: 'تاريخ الانتهاء', type: 'date', required: true, list: true, showIf: { contract_type: ['إيجار', 'استثمار'] } },
+      { name: 'end_date_other', label: 'تاريخ الانتهاء (إن وجد)', type: 'date', showIf: { contract_type: ['أخرى'] } },
       ...cur(true),
-      { name: 'rent_amount', label: 'مبلغ الإيجار (لكل دفعة)', type: 'money', required: true, list: true },
-      { name: 'payment_cycle', label: 'دورة الدفع', type: 'select', options: ['شهري', 'كل 3 أشهر', 'كل 6 أشهر', 'سنوي', 'دفعة واحدة'], default: 'شهري', list: true },
+      { name: 'rent_amount', label: 'مبلغ الإيجار (لكل دفعة)', type: 'money', required: true, list: true, showIf: { contract_type: ['إيجار', 'استثمار'] } },
+      { name: 'payment_cycle', label: 'دورة الدفع', type: 'select', options: ['شهري', 'كل 3 أشهر', 'كل 6 أشهر', 'سنوي', 'دفعة واحدة'], default: 'شهري', list: true, showIf: { contract_type: ['إيجار', 'استثمار'] } },
+      { name: 'sale_price', label: 'سعر البيع', type: 'money', required: true, showIf: { contract_type: ['بيع'] } },
+      { name: 'down_payment', label: 'المقدمة المدفوعة عند التوقيع', type: 'money', showIf: { contract_type: ['بيع'] } },
+      { name: 'handover_date', label: 'تاريخ تسليم العقار', type: 'date', showIf: { contract_type: ['بيع'] } },
+      { name: 'contract_value', label: 'قيمة العقد', type: 'money', showIf: { contract_type: ['أخرى'] } },
       { name: 'discount_id', label: 'الخصم', type: 'ref', ref: 'discounts' },
-      { name: 'deposit', label: 'التأمينات', type: 'money' },
+      { name: 'deposit', label: 'التأمينات', type: 'money', showIf: { contract_type: ['إيجار', 'استثمار'] } },
       { name: 'agent_id', label: 'الموظف المسؤول', type: 'ref', ref: 'users' },
       { name: 'commission', label: 'عمولة المكتب', type: 'money' },
-      { name: 'status', label: 'الحالة', type: 'select', options: ['ساري', 'منتهي', 'ملغي', 'مجدد'], default: 'ساري', list: true },
-      { name: 'purpose_of_use', label: 'الغرض من الإيجار', type: 'select', options: ['سكن', 'تجاري', 'مكتب', 'مخزن', 'أخرى'], default: 'سكن' },
+      { name: 'status', label: 'الحالة', type: 'select', options: ['ساري', 'منتهي', 'مكتمل', 'ملغي', 'مجدد'], default: 'ساري', list: true },
+      { name: 'purpose_of_use', label: 'الغرض من الاستخدام', type: 'select', options: ['سكن', 'تجاري', 'مكتب', 'مخزن', 'أخرى'], default: 'سكن', showIf: { contract_type: ['إيجار', 'استثمار'] } },
       { name: 'notes', label: 'شروط إضافية تنكتب بالعقد', type: 'textarea' },
     ],
   },
@@ -467,7 +475,7 @@ const modules = {
       { name: 'pay_date', label: 'التاريخ', type: 'date', required: true, list: true, default: 'today' },
       { name: 'client_id', label: 'استلمنا من (العميل)', type: 'ref', ref: 'clients', list: true },
       { name: 'received_from', label: 'أو اسم الدافع', type: 'text' },
-      { name: 'contract_id', label: 'عن عقد إيجار', type: 'ref', ref: 'contracts', list: true },
+      { name: 'contract_id', label: 'عن عقد', type: 'ref', ref: 'contracts', list: true },
       { name: 'sale_id', label: 'أو عن عملية بيع', type: 'ref', ref: 'sales' },
       ...cur(true),
       { name: 'amount', label: 'المبلغ', type: 'money', required: true, list: true },
@@ -489,7 +497,7 @@ const modules = {
       { name: 'category', label: 'نوع الصرف', type: 'select', listKey: 'expense_categories', options: ['دفع للمالك', 'عمولة موظف/وسيط', 'رواتب', 'إيجار المكتب', 'إعلانات', 'صيانة', 'مصاريف إدارية', 'أخرى'], default: 'دفع للمالك', list: true },
       // الحقول اللي عليها showIf تطلع بس لأنواع الصرف المذكورة
       { name: 'owner_id', label: 'المالك', type: 'ref', ref: 'owners', list: true, showIf: { category: ['دفع للمالك'] } },
-      { name: 'contract_id', label: 'عن عقد إيجار', type: 'ref', ref: 'contracts', showIf: { category: ['دفع للمالك'] } },
+      { name: 'contract_id', label: 'عن عقد', type: 'ref', ref: 'contracts', showIf: { category: ['دفع للمالك'] } },
       { name: 'user_id', label: 'الموظف / الوسيط', type: 'ref', ref: 'users', showIf: { category: ['عمولة موظف/وسيط', 'رواتب'] } },
       { name: 'sale_id', label: 'عن عملية بيع', type: 'ref', ref: 'sales', showIf: { category: ['عمولة موظف/وسيط'] } },
       { name: 'property_id', label: 'العقار', type: 'ref', ref: 'properties', showIf: { category: ['صيانة', 'إعلانات'] } },
@@ -943,6 +951,7 @@ function autoFill(mod, form) {
       if (!p) return;
       if (el('owner_id') && !el('owner_id').value && p.owner_id) el('owner_id').value = p.owner_id;
       if (mod === 'contracts' && el('rent_amount') && !el('rent_amount').value && p.rent_price) el('rent_amount').value = p.rent_price;
+      if (mod === 'contracts' && el('sale_price') && !el('sale_price').value && p.sale_price) el('sale_price').value = p.sale_price;
       if (mod === 'sales' && el('price') && !el('price').value && p.sale_price) el('price').value = p.sale_price;
       if (mod === 'offers' && el('price') && !el('price').value) el('price').value = (el('offer_type').value === 'بيع' ? p.sale_price : p.rent_price) || '';
     });
@@ -1491,6 +1500,42 @@ function docHeader(no, date) {
 }
 const convLine = (v, cur, rate) => cur === 'دولار' ? `<div class="muted" style="font-size:13px">سعر الصرف: 1$ = ${fmt(rate || S.rate)} د.ع — ما يعادل ${money(toIQD(v, cur, rate))}</div>` : '';
 
+const partyBox = (label, x) => `<div class="box"><b>${label}:</b> ${esc(x.name || '')}${x.national_id ? ` — رقم الهوية: ${esc(x.national_id)}` : ''}${x.job ? ` — المهنة: ${esc(x.job)}` : ''}${x.address ? ` — العنوان: ${esc(x.address)}` : ''}${x.phone ? ` — الهاتف: ${esc(x.phone)}` : ''}</div>`;
+const propBox = (label, p) => `<div class="box"><b>${label}:</b> ${esc(p.property_type || '')} ${esc(p.title || '')} ${p.code ? `(رمز ${esc(p.code)})` : ''} — ${esc([p.city, p.district, p.address].filter(Boolean).join(' - '))}${p.area_m2 ? ` — المساحة ${esc(p.area_m2)} م²` : ''}${p.rooms ? ` — ${esc(p.rooms)} غرف` : ''}${p.floor ? ` — الطابق ${esc(p.floor)}` : ''}</div>`;
+function otherContractDoc(c, p, o, cl, disc, extra, type) {
+  const cur = c.currency; let n = 0;
+  const sale = type === 'بيع';
+  const title = sale ? 'عقد بيع' : (c.subject ? `عقد ${c.subject}` : 'عقد');
+  const rate = cur === 'دولار' ? ` (سعر الصرف عند التحرير: 1$ = ${fmt(c.exchange_rate || S.rate)} د.ع)` : '';
+  const items = sale ? [
+    `باع الطرف الأول إلى الطرف الثاني العقار الموصوف أعلاه بكامل حدوده وحقوقه، وقبل الطرف الثاني الشراء بعد المعاينة النافية للجهالة.`,
+    `الثمن المتفق عليه <b>${amountText(c.sale_price, cur)}</b> (${amountWords(c.sale_price, cur)}).${rate}`,
+    c.down_payment ? `دفع الطرف الثاني عند توقيع هذا العقد مبلغ <b>${amountText(c.down_payment, cur)}</b> (${amountWords(c.down_payment, cur)})، والمتبقي <b>${amountText((c.sale_price || 0) - (c.down_payment || 0), cur)}</b> يُدفع عند إكمال إجراءات نقل الملكية في دائرة التسجيل العقاري.` : '',
+    disc ? `يُطبق على العقد خصم: ${esc(disc.name)} (${esc(disc.value)}${disc.discount_type === 'نسبة مئوية' ? '%' : ''}).` : '',
+    c.handover_date ? `يلتزم الطرف الأول بتسليم العقار خالياً من الشواغل بتاريخ <b>${esc(c.handover_date)}</b>.` : `يلتزم الطرف الأول بتسليم العقار خالياً من الشواغل عند إكمال تسديد الثمن.`,
+    `يقر الطرف الأول بأن العقار خالٍ من الرهون والحجوزات والديون، وأي التزام سابق على تاريخ هذا العقد يتحمله الطرف الأول.`,
+    `رسوم ونفقات نقل الملكية في دائرة التسجيل العقاري حسب ما يتفق عليه الطرفان أو وفق القانون.`,
+    `في حال نكول أحد الطرفين عن تنفيذ هذا العقد يتحمل الطرف الناكل ما يترتب على ذلك وفق القانون.`,
+  ] : [
+    c.subject ? `موضوع هذا العقد: <b>${esc(c.subject)}</b>.` : '',
+    c.contract_value ? `قيمة العقد <b>${amountText(c.contract_value, cur)}</b> (${amountWords(c.contract_value, cur)}).${rate}` : '',
+    c.end_date_other ? `مدة العقد من <b>${esc(c.start_date || '')}</b> ولغاية <b>${esc(c.end_date_other)}</b>.` : '',
+    disc ? `يُطبق على العقد خصم: ${esc(disc.name)}.` : '',
+  ];
+  if (c.commission) items.push(`عمولة المكتب: ${amountText(c.commission, cur)}.`);
+  items.push(...extra.map(esc));
+  items.push(`حُرر هذا العقد من ثلاث نسخ، بيد كل طرف نسخة للعمل بموجبها، ونسخة تحفظ لدى ${esc(S.settings.company_name || 'المكتب')}.`);
+  const L1 = sale ? 'الطرف الأول (البائع)' : 'الطرف الأول'; const L2 = sale ? 'الطرف الثاني (المشتري)' : 'الطرف الثاني';
+  return { no: c.contract_no, title: `${title} ${c.contract_no}`, html: `<div class="doc-page">${docHeader(c.contract_no, c.start_date)}
+    <div class="doc-title">${esc(title)}<small>${esc(p.property_type || 'عقار')}${p.title ? ' — ' + esc(p.title) : ''}</small></div>
+    <p>إنه في يوم ${esc(c.start_date || '')} تم الاتفاق في ${esc(S.settings.contract_city || '')} بين كل من:</p>
+    ${partyBox(L1, o)}${partyBox(L2, cl)}${propBox(sale ? 'العقار المبيع' : 'العقار', p)}
+    <p><b>واتفق الطرفان وهما بكامل الأهلية المعتبرة شرعاً وقانوناً على ما يلي:</b></p>
+    <ol>${items.filter(Boolean).map((x) => `<li><b>${++n}.</b> ${x}</li>`).join('')}</ol>
+    <div class="doc-sign"><div>${L1}<br>${esc(o.name || '')}</div><div>${L2}<br>${esc(cl.name || '')}</div><div>المكتب / الشاهد<br>${esc(S.settings.company_name || '')}</div></div>
+    <div class="doc-foot">${esc(S.settings.company_name || '')} — ${esc(S.settings.company_phone || '')}</div></div>` };
+}
+
 const DOC_BUILDERS = {
   async contract(id) {
     const c = await getRec('contracts', id);
@@ -1499,8 +1544,10 @@ const DOC_BUILDERS = {
     const cur = c.currency;
     let n = 0;
     const extra = String(c.notes || '').split('\n').map((x) => x.trim()).filter(Boolean);
-    return { no: c.contract_no, title: `عقد إيجار ${c.contract_no}`, html: `<div class="doc-page">${docHeader(c.contract_no, c.start_date)}
-      <div class="doc-title">عقد إيجار<small>${esc(p.property_type || 'عقار')} — لغرض ${esc(c.purpose_of_use || 'السكن')}</small></div>
+    const type = c.contract_type || 'إيجار';
+    if (type === 'بيع' || type === 'أخرى') return otherContractDoc(c, p, o, cl, disc, extra, type);
+    return { no: c.contract_no, title: `عقد ${type} ${c.contract_no}`, html: `<div class="doc-page">${docHeader(c.contract_no, c.start_date)}
+      <div class="doc-title">عقد ${type}<small>${esc(p.property_type || 'عقار')} — لغرض ${esc(c.purpose_of_use || 'السكن')}</small></div>
       <p>إنه في يوم ${esc(c.start_date || '')} تم الاتفاق في ${esc(S.settings.contract_city || '')} بين كل من:</p>
       <div class="box"><b>الطرف الأول (المؤجر):</b> ${esc(o.name || '')}${o.national_id ? ` — رقم الهوية: ${esc(o.national_id)}` : ''}${o.address ? ` — العنوان: ${esc(o.address)}` : ''}${o.phone ? ` — الهاتف: ${esc(o.phone)}` : ''}</div>
       <div class="box"><b>الطرف الثاني (المستأجر):</b> ${esc(cl.name || '')}${cl.national_id ? ` — رقم الهوية: ${esc(cl.national_id)}` : ''}${cl.job ? ` — المهنة: ${esc(cl.job)}` : ''}${cl.address ? ` — العنوان: ${esc(cl.address)}` : ''}${cl.phone ? ` — الهاتف: ${esc(cl.phone)}` : ''}
@@ -1543,12 +1590,14 @@ const DOC_BUILDERS = {
       let pays = [];
       try { pays = await api(`/api/data/payments?contract_id=${id}`); } catch { /* */ }
       party = cl; no = `INV-C${String(id).padStart(5, '0')}-${today().replace(/-/g, '').slice(0, 6)}`; date = today();
-      rows = [[`بدل إيجار ${p.title || ''} — عقد ${r.contract_no} — دفعة ${r.payment_cycle || ''}`, r.rent_amount]];
-      total = r.rent_amount;
-      paid = pays.filter((x) => x.pay_date && x.pay_date.slice(0, 7) === today().slice(0, 7)).reduce((a, x) => a + toIQD(x.amount, x.currency, x.exchange_rate), 0) / (cur === 'دولار' ? (r.exchange_rate || S.rate) : 1);
+      const ct = r.contract_type || 'إيجار';
+      const amt = ct === 'بيع' ? r.sale_price : ct === 'أخرى' ? r.contract_value : r.rent_amount;
+      rows = [[ct === 'بيع' ? `ثمن بيع ${p.title || ''} — عقد ${r.contract_no}` : ct === 'أخرى' ? `${r.subject || 'عقد'} — ${p.title || ''} — عقد ${r.contract_no}` : `بدل ${ct} ${p.title || ''} — عقد ${r.contract_no} — دفعة ${r.payment_cycle || ''}`, amt]];
+      total = amt;
+      paid = pays.filter((x) => ['بيع', 'أخرى'].includes(r.contract_type) || (x.pay_date && x.pay_date.slice(0, 7) === today().slice(0, 7))).reduce((a, x) => a + toIQD(x.amount, x.currency, x.exchange_rate), 0) / (cur === 'دولار' ? (r.exchange_rate || S.rate) : 1);
     }
     return { no, title: `فاتورة ${no}`, html: `<div class="doc-page">${docHeader(no, date)}
-      <div class="doc-title">فاتورة<small>${mod === 'sales' ? 'بيع عقار' : 'إيجار'}</small></div>
+      <div class="doc-title">فاتورة<small>${mod === 'sales' || r.contract_type === 'بيع' ? 'بيع عقار' : (r.contract_type || 'إيجار')}</small></div>
       <div class="box"><b>إلى السيد/ة:</b> ${esc(party.name || '')}${party.phone ? ` — ${esc(party.phone)}` : ''}${party.address ? ` — ${esc(party.address)}` : ''}</div>
       <table class="dt"><thead><tr><th style="width:50px">#</th><th>البيان</th><th style="width:200px">المبلغ</th></tr></thead><tbody>
         ${rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x[0])}</td><td>${amountText(x[1], cur)}</td></tr>`).join('')}
@@ -1566,7 +1615,7 @@ const DOC_BUILDERS = {
     let p = {};
     if (c.property_id) p = await getRec('properties', c.property_id);
     const from = cl.name || r.received_from || '';
-    const forText = [r.period, c.contract_no ? `عقد إيجار رقم ${c.contract_no}${p.title ? ' — ' + p.title : ''}` : '', r.sale_id ? `عملية بيع رقم ${r.sale_id}` : ''].filter(Boolean).join(' — ');
+    const forText = [r.period, c.contract_no ? `عقد ${c.contract_type || 'إيجار'} رقم ${c.contract_no}${p.title ? ' — ' + p.title : ''}` : '', r.sale_id ? `عملية بيع رقم ${r.sale_id}` : ''].filter(Boolean).join(' — ');
     return { no: r.receipt_no, title: `وصل قبض ${r.receipt_no}`, html: `<div class="doc-page half">${docHeader(r.receipt_no, r.pay_date)}
       <div class="doc-title">وصل قبض</div>
       <p>استلمنا من السيد/ة: <b>${esc(from)}</b></p>
@@ -1586,7 +1635,7 @@ const DOC_BUILDERS = {
     const to = r.paid_to || o.name || (r.user_id ? refLabel('users', r.user_id) : '') || '';
     const p = r.property_id && ['صيانة', 'إعلانات'].includes(r.category) ? await getRec('properties', r.property_id) : {};
     const c = r.contract_id && r.category === 'دفع للمالك' ? await getRec('contracts', r.contract_id) : {};
-    const about = [r.description, r.period ? (r.category === 'رواتب' ? `راتب ${r.period}` : r.category === 'إيجار المكتب' ? `إيجار المكتب ${r.period}` : r.period) : '', c.contract_no ? `عقد إيجار ${c.contract_no}` : '', p.title ? `العقار: ${p.title}` : '', r.category === 'صيانة' && r.charge_to ? `على حساب ${r.charge_to}` : ''].filter(Boolean).join(' — ');
+    const about = [r.description, r.period ? (r.category === 'رواتب' ? `راتب ${r.period}` : r.category === 'إيجار المكتب' ? `إيجار المكتب ${r.period}` : r.period) : '', c.contract_no ? `عقد ${c.contract_type || 'إيجار'} ${c.contract_no}` : '', p.title ? `العقار: ${p.title}` : '', r.category === 'صيانة' && r.charge_to ? `على حساب ${r.charge_to}` : ''].filter(Boolean).join(' — ');
     return { no: r.voucher_no, title: `سند صرف ${r.voucher_no}`, html: `<div class="doc-page half">${docHeader(r.voucher_no, r.exp_date)}
       <div class="doc-title">سند صرف<small>${esc(r.category || '')}</small></div>
       <p>صرفنا إلى السيد/ة: <b>${esc(to)}</b></p>
@@ -1606,6 +1655,7 @@ async function openDoc(type, mod, id) {
       <button class="btn primary" id="docPrint">🖨️ طباعة</button>
       ${can('documents', 'create') ? '<button class="btn" id="docSave">💾 حفظ PDF بالبرنامج</button>' : ''}
       <button class="btn" id="docDown">⬇️ تنزيل PDF</button>
+      <button class="btn" id="docWord">📝 تنزيل Word</button>
       <span class="muted" id="docMsg"></span></div>
     <div class="doc-scroll"><div id="docRender">${d.html}</div></div>`);
   // تصغير الورقة حتى تبين كاملة على شاشة الموبايل
@@ -1630,7 +1680,22 @@ async function openDoc(type, mod, id) {
       toast('تم حفظ الـPDF بالبرنامج');
     } catch (e) { $('#docMsg', md.el).textContent = e.message; }
   };
+  $('#docWord', md.el).onclick = async () => { try { await saveFile(wordBlob(d.html), d.title + '.doc'); } catch (e) { $('#docMsg', md.el).textContent = e.message; } };
   $('#docDown', md.el).onclick = async () => { try { await saveFile(await mk(), d.title + '.pdf'); } catch (e) { $('#docMsg', md.el).textContent = e.message; } };
+}
+
+// نسخة Word قابلة للتعديل من نفس المستند
+function wordBlob(html) {
+  const body = html.replace(/<img[^>]*class="doc-logo"[^>]*>/g, '');
+  const css = `body{font-family:Arial,Tahoma,sans-serif;font-size:14pt;line-height:1.7;direction:rtl}
+    .doc-head{border-bottom:3px double #0f5c4d;padding-bottom:8px;margin-bottom:14px}.doc-head .co{font-size:18pt;font-weight:bold;color:#0f5c4d}
+    .doc-head .meta{text-align:left}.doc-title{text-align:center;font-size:20pt;font-weight:bold;margin:8px 0 14px}.doc-title small{display:block;font-size:12pt;font-weight:normal;color:#555}
+    .box{border:1px solid #999;padding:6px 10px;margin:8px 0}ol{list-style:none;padding:0;margin:0}li{margin-bottom:4px}
+    table.dt{width:100%;border-collapse:collapse}table.dt th,table.dt td{border:1px solid #999;padding:5px 8px;text-align:right}
+    .doc-sign div{display:inline-block;width:30%;text-align:center;border-top:1px solid #333;margin:40px 1% 0;padding-top:6px}
+    .doc-foot{margin-top:24px;font-size:10pt;color:#666;text-align:center}`;
+  const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>doc</title><style>${css}</style></head><body dir="rtl" lang="ar">${body}</body></html>`;
+  return new Blob(['\ufeff', doc], { type: 'application/msword' });
 }
 
 function printHtml(html) {
@@ -1654,8 +1719,9 @@ async function htmlToPdf(el) {
 }
 async function saveFile(blob, name) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  a.href = URL.createObjectURL(blob); a.download = name; a.style.display = 'none';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
 }
 
 async function listSavedDocs(holder, mod, id) {
@@ -1685,7 +1751,14 @@ function addMonths(dateStr, m) { const d = new Date(dateStr + 'T00:00:00'); d.se
 // استحقاقات العقد لغاية تاريخ معين
 function contractDues(c, upto = today()) {
   const out = [];
-  if (!c.start_date || !c.rent_amount || c.status === 'ملغي') return out;
+  if (!c.start_date || c.status === 'ملغي') return out;
+  const ct = c.contract_type || 'إيجار';
+  if (ct === 'بيع' || ct === 'أخرى') {
+    const v = ct === 'بيع' ? c.sale_price : c.contract_value;
+    if (v && c.start_date <= upto) out.push({ date: c.start_date, desc: `${ct === 'بيع' ? 'ثمن بيع' : (c.subject || 'قيمة عقد')} — عقد ${c.contract_no}`, amount: v, currency: c.currency, iqd: toIQD(v, c.currency, c.exchange_rate) });
+    return out;
+  }
+  if (!c.rent_amount) return out;
   const step = CYCLE_MONTHS[c.payment_cycle] ?? 1;
   let d = c.start_date; let i = 1;
   while (d <= upto && (!c.end_date || d < c.end_date)) {
@@ -1761,7 +1834,7 @@ async function renderAccounts(c, tab = 'cash') {
       ${st('متأخرات الإيجار', money(arrears.reduce((a, r) => a + r.rem, 0)))}${st('عقود عليها متأخرات', arrears.length, '')}
       ${st('متبقي على المشترين', money(sRows.reduce((a, r) => a + Math.max(0, r.rem), 0)))}${st('عمولات لم تُستلم', money(comDue))}
     </div>
-    <div class="card"><h3>عقود الإيجار: المستحق لغاية اليوم مقابل المدفوع</h3>${cRows.length ? `<div class="table-wrap"><table><thead><tr><th>العقد</th><th>المستأجر</th><th>الهاتف</th><th>المستحق لغاية اليوم</th><th>المدفوع</th><th>الفرق</th></tr></thead><tbody>
+    <div class="card"><h3>العقود: المستحق لغاية اليوم مقابل المدفوع</h3>${cRows.length ? `<div class="table-wrap"><table><thead><tr><th>العقد</th><th>المستأجر</th><th>الهاتف</th><th>المستحق لغاية اليوم</th><th>المدفوع</th><th>الفرق</th></tr></thead><tbody>
       ${cRows.map((r) => `<tr data-c="${r.x.id}"><td>${esc(r.x.contract_no)}</td><td>${esc(r.cl.name || '')}</td><td>${esc(r.cl.phone || '')}</td><td>${money(r.due)}</td><td>${money(r.paid)}</td><td>${badge(r.rem)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">ماكو عقود</div>'}</div>
     <div class="card"><h3>المبيعات: السعر النهائي مقابل المدفوع</h3>${sRows.length ? `<div class="table-wrap"><table><thead><tr><th>البيع</th><th>المشتري</th><th>السعر النهائي</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>
       ${sRows.map((r) => `<tr><td>#${r.x.id}</td><td>${esc(r.cl.name || '')}</td><td>${money(r.total)}</td><td>${money(r.paid)}</td><td>${badge(r.rem)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">ماكو مبيعات</div>'}</div>
@@ -2104,7 +2177,7 @@ const logA = (u, action, module, rid) => { DB.log.unshift({ id: DB.log.length + 
 
 function refresh() {
   const t = todayStr();
-  for (const c of DB.t.contracts) if (c.status === 'ساري' && c.end_date < t) c.status = 'منتهي';
+  for (const c of DB.t.contracts) if (c.status === 'ساري' && c.end_date && c.end_date < t && ['إيجار', 'استثمار', undefined].includes(c.contract_type)) c.status = 'منتهي';
   for (const o of DB.t.offers) if (o.status === 'فعال' && o.end_date && o.end_date < t) o.status = 'منتهي';
   for (const d of DB.t.discounts) if (d.active === 'نعم' && d.end_date && d.end_date < t) d.active = 'لا';
 }
@@ -2141,7 +2214,8 @@ function clean(mod, body) {
   }
   return { out, errors };
 }
-const required = (mod, rec) => SCH.modules[mod].fields.filter((f) => f.required && (rec[f.name] === null || rec[f.name] === undefined || rec[f.name] === '')).map((f) => `حقل "${f.label}" مطلوب`);
+const shown = (f, rec) => !f.showIf || Object.entries(f.showIf).every(([k, vals]) => vals.includes(rec[k] ?? ''));
+const required = (mod, rec) => SCH.modules[mod].fields.filter((f) => f.required && shown(f, rec) && (rec[f.name] === null || rec[f.name] === undefined || rec[f.name] === '')).map((f) => `حقل "${f.label}" مطلوب`);
 function compute(mod, rec, ex = {}) {
   if (SCH.modules[mod].fields.some((f) => f.name === 'exchange_rate') && (rec.currency ?? ex.currency) === 'دولار' && !(rec.exchange_rate ?? ex.exchange_rate)) {
     const r = { ...ex, ...rec };
@@ -2154,11 +2228,12 @@ function compute(mod, rec, ex = {}) {
 }
 function after(u, mod, id, rec, isNew) {
   if (mod === 'payments') syncSalePaid(rec.sale_id);
-  const setP = (s) => { const p = DB.t.properties.find((x) => x.id === rec.property_id); if (p) p.status = s; };
-  if (mod === 'contracts' && rec.status === 'ساري' && rec.property_id) setP('مؤجر');
+  const setP = (s) => { const p = DB.t.properties.find((x) => x.id === rec.property_id); if (p && s) p.status = s; };
+  const ctype = rec.contract_type || 'إيجار';
+  if (mod === 'contracts' && rec.property_id && ['ساري', 'مكتمل'].includes(rec.status)) setP(ctype === 'بيع' ? 'مباع' : ctype === 'أخرى' ? null : 'مؤجر');
   if (mod === 'sales' && rec.status === 'مكتمل' && rec.property_id) setP('مباع');
   if ((mod === 'sales' || mod === 'contracts') && isNew && Number(rec.commission) > 0) {
-    DB.t.commissions.push({ id: nextId('commissions'), created_at: nowStamp(), created_by: u.id, agent_id: rec.agent_id ?? null, source: mod === 'sales' ? 'بيع' : 'إيجار', sale_id: mod === 'sales' ? id : null, contract_id: mod === 'contracts' ? id : null, party: 'الطرفين', currency: rec.currency || 'دينار', exchange_rate: rec.exchange_rate ?? null, amount: rec.commission, com_date: mod === 'sales' ? rec.sale_date : rec.start_date, paid: 'غير مستلمة', notes: 'سُجلت تلقائياً' });
+    DB.t.commissions.push({ id: nextId('commissions'), created_at: nowStamp(), created_by: u.id, agent_id: rec.agent_id ?? null, source: mod === 'sales' ? 'بيع' : ['بيع', 'إيجار'].includes(rec.contract_type || 'إيجار') ? (rec.contract_type || 'إيجار') : 'أخرى', sale_id: mod === 'sales' ? id : null, contract_id: mod === 'contracts' ? id : null, party: 'الطرفين', currency: rec.currency || 'دينار', exchange_rate: rec.exchange_rate ?? null, amount: rec.commission, com_date: mod === 'sales' ? rec.sale_date : rec.start_date, paid: 'غير مستلمة', notes: 'سُجلت تلقائياً' });
   }
 }
 const sum = (arr, f) => arr.reduce((a, x) => a + (Number(typeof f === 'function' ? f(x) : x[f]) || 0), 0);
@@ -2350,8 +2425,8 @@ async function handle(method, path, q, body) {
   if (seg[0] === 'lookup') {
     const ref = seg[1]; const T = DB.t;
     if (ref === 'users') return DB.users.filter((x) => x.active).map((x) => ({ id: x.id, label: x.full_name || x.username }));
-    if (ref === 'properties') return [...T.properties].reverse().map((p) => ({ id: p.id, label: (p.code ? p.code + ' - ' : '') + p.title, owner_id: p.owner_id, status: p.status, rent_price: p.rent_price, sale_price: p.sale_price }));
-    if (ref === 'contracts') return [...T.contracts].reverse().map((c) => ({ id: c.id, label: c.contract_no + ' - ' + ((T.clients.find((x) => x.id === c.client_id) || {}).name || '') }));
+    if (ref === 'contracts') return [...T.contracts].reverse().map((c) => ({ id: c.id, label: `${c.contract_no} (${c.contract_type || 'إيجار'}) - ${(T.clients.find((x) => x.id === c.client_id) || {}).name || ''}` }));
+    if (ref === 'properties') return [...T.properties].reverse().map((p) => ({ id: p.id, label: [p.code, p.title, [p.city, p.district].filter(Boolean).join(' - ')].filter(Boolean).join(' | ') + (p.status ? ` (${p.status})` : ''), owner_id: p.owner_id, status: p.status, rent_price: p.rent_price, sale_price: p.sale_price }));
     if (ref === 'sales') return [...T.sales].reverse().map((s) => ({ id: s.id, label: 'بيع #' + s.id + ' - ' + ((T.properties.find((x) => x.id === s.property_id) || {}).title || '') }));
     if (ref === 'discounts') return [...T.discounts].reverse().map((d) => ({ id: d.id, label: `${d.name} (${d.value}${d.discount_type === 'نسبة مئوية' ? '%' : ''})` }));
     const m = SCH.modules[ref]; if (!m) E(404, 'غير موجود');

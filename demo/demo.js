@@ -202,7 +202,7 @@ const logA = (u, action, module, rid) => { DB.log.unshift({ id: DB.log.length + 
 
 function refresh() {
   const t = todayStr();
-  for (const c of DB.t.contracts) if (c.status === 'ساري' && c.end_date < t) c.status = 'منتهي';
+  for (const c of DB.t.contracts) if (c.status === 'ساري' && c.end_date && c.end_date < t && ['إيجار', 'استثمار', undefined].includes(c.contract_type)) c.status = 'منتهي';
   for (const o of DB.t.offers) if (o.status === 'فعال' && o.end_date && o.end_date < t) o.status = 'منتهي';
   for (const d of DB.t.discounts) if (d.active === 'نعم' && d.end_date && d.end_date < t) d.active = 'لا';
 }
@@ -239,7 +239,8 @@ function clean(mod, body) {
   }
   return { out, errors };
 }
-const required = (mod, rec) => SCH.modules[mod].fields.filter((f) => f.required && (rec[f.name] === null || rec[f.name] === undefined || rec[f.name] === '')).map((f) => `حقل "${f.label}" مطلوب`);
+const shown = (f, rec) => !f.showIf || Object.entries(f.showIf).every(([k, vals]) => vals.includes(rec[k] ?? ''));
+const required = (mod, rec) => SCH.modules[mod].fields.filter((f) => f.required && shown(f, rec) && (rec[f.name] === null || rec[f.name] === undefined || rec[f.name] === '')).map((f) => `حقل "${f.label}" مطلوب`);
 function compute(mod, rec, ex = {}) {
   if (SCH.modules[mod].fields.some((f) => f.name === 'exchange_rate') && (rec.currency ?? ex.currency) === 'دولار' && !(rec.exchange_rate ?? ex.exchange_rate)) {
     const r = { ...ex, ...rec };
@@ -252,11 +253,12 @@ function compute(mod, rec, ex = {}) {
 }
 function after(u, mod, id, rec, isNew) {
   if (mod === 'payments') syncSalePaid(rec.sale_id);
-  const setP = (s) => { const p = DB.t.properties.find((x) => x.id === rec.property_id); if (p) p.status = s; };
-  if (mod === 'contracts' && rec.status === 'ساري' && rec.property_id) setP('مؤجر');
+  const setP = (s) => { const p = DB.t.properties.find((x) => x.id === rec.property_id); if (p && s) p.status = s; };
+  const ctype = rec.contract_type || 'إيجار';
+  if (mod === 'contracts' && rec.property_id && ['ساري', 'مكتمل'].includes(rec.status)) setP(ctype === 'بيع' ? 'مباع' : ctype === 'أخرى' ? null : 'مؤجر');
   if (mod === 'sales' && rec.status === 'مكتمل' && rec.property_id) setP('مباع');
   if ((mod === 'sales' || mod === 'contracts') && isNew && Number(rec.commission) > 0) {
-    DB.t.commissions.push({ id: nextId('commissions'), created_at: nowStamp(), created_by: u.id, agent_id: rec.agent_id ?? null, source: mod === 'sales' ? 'بيع' : 'إيجار', sale_id: mod === 'sales' ? id : null, contract_id: mod === 'contracts' ? id : null, party: 'الطرفين', currency: rec.currency || 'دينار', exchange_rate: rec.exchange_rate ?? null, amount: rec.commission, com_date: mod === 'sales' ? rec.sale_date : rec.start_date, paid: 'غير مستلمة', notes: 'سُجلت تلقائياً' });
+    DB.t.commissions.push({ id: nextId('commissions'), created_at: nowStamp(), created_by: u.id, agent_id: rec.agent_id ?? null, source: mod === 'sales' ? 'بيع' : ['بيع', 'إيجار'].includes(rec.contract_type || 'إيجار') ? (rec.contract_type || 'إيجار') : 'أخرى', sale_id: mod === 'sales' ? id : null, contract_id: mod === 'contracts' ? id : null, party: 'الطرفين', currency: rec.currency || 'دينار', exchange_rate: rec.exchange_rate ?? null, amount: rec.commission, com_date: mod === 'sales' ? rec.sale_date : rec.start_date, paid: 'غير مستلمة', notes: 'سُجلت تلقائياً' });
   }
 }
 const sum = (arr, f) => arr.reduce((a, x) => a + (Number(typeof f === 'function' ? f(x) : x[f]) || 0), 0);
@@ -448,8 +450,8 @@ async function handle(method, path, q, body) {
   if (seg[0] === 'lookup') {
     const ref = seg[1]; const T = DB.t;
     if (ref === 'users') return DB.users.filter((x) => x.active).map((x) => ({ id: x.id, label: x.full_name || x.username }));
-    if (ref === 'properties') return [...T.properties].reverse().map((p) => ({ id: p.id, label: (p.code ? p.code + ' - ' : '') + p.title, owner_id: p.owner_id, status: p.status, rent_price: p.rent_price, sale_price: p.sale_price }));
-    if (ref === 'contracts') return [...T.contracts].reverse().map((c) => ({ id: c.id, label: c.contract_no + ' - ' + ((T.clients.find((x) => x.id === c.client_id) || {}).name || '') }));
+    if (ref === 'contracts') return [...T.contracts].reverse().map((c) => ({ id: c.id, label: `${c.contract_no} (${c.contract_type || 'إيجار'}) - ${(T.clients.find((x) => x.id === c.client_id) || {}).name || ''}` }));
+    if (ref === 'properties') return [...T.properties].reverse().map((p) => ({ id: p.id, label: [p.code, p.title, [p.city, p.district].filter(Boolean).join(' - ')].filter(Boolean).join(' | ') + (p.status ? ` (${p.status})` : ''), owner_id: p.owner_id, status: p.status, rent_price: p.rent_price, sale_price: p.sale_price }));
     if (ref === 'sales') return [...T.sales].reverse().map((s) => ({ id: s.id, label: 'بيع #' + s.id + ' - ' + ((T.properties.find((x) => x.id === s.property_id) || {}).title || '') }));
     if (ref === 'discounts') return [...T.discounts].reverse().map((d) => ({ id: d.id, label: `${d.name} (${d.value}${d.discount_type === 'نسبة مئوية' ? '%' : ''})` }));
     const m = SCH.modules[ref]; if (!m) E(404, 'غير موجود');

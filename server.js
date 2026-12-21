@@ -75,14 +75,15 @@ function cleanRecord(mod, body) {
 }
 
 function checkRequired(mod, rec) {
-  return modules[mod].fields.filter((f) => f.required && (rec[f.name] === null || rec[f.name] === undefined || rec[f.name] === ''))
+  const shown = (f) => !f.showIf || Object.entries(f.showIf).every(([k, vals]) => vals.includes(rec[k] ?? ''));
+  return modules[mod].fields.filter((f) => f.required && shown(f) && (rec[f.name] === null || rec[f.name] === undefined || rec[f.name] === ''))
     .map((f) => `حقل "${f.label}" مطلوب`);
 }
 
 // تحديث الحالات التلقائية (العقود والعروض المنتهية)
 function refreshStatuses() {
   const t = today();
-  db.prepare("UPDATE contracts SET status = 'منتهي' WHERE status = 'ساري' AND end_date < ?").run(t);
+  db.prepare("UPDATE contracts SET status = 'منتهي' WHERE status = 'ساري' AND end_date IS NOT NULL AND end_date < ? AND COALESCE(contract_type,'إيجار') IN ('إيجار','استثمار')").run(t);
   db.prepare("UPDATE offers SET status = 'منتهي' WHERE status = 'فعال' AND end_date IS NOT NULL AND end_date < ?").run(t);
   db.prepare("UPDATE discounts SET active = 'لا' WHERE active = 'نعم' AND end_date IS NOT NULL AND end_date < ?").run(t);
 }
@@ -298,8 +299,8 @@ app.get('/api/lookup/:ref', auth, (req, res) => {
   const m = modules[ref];
   if (!m) return res.status(404).json({ error: 'غير موجود' });
   let sql;
-  if (ref === 'properties') sql = "SELECT id, COALESCE(code || ' - ', '') || title AS label, owner_id, status, rent_price, sale_price FROM properties ORDER BY id DESC";
-  else if (ref === 'contracts') sql = "SELECT c.id, c.contract_no || ' - ' || COALESCE(cl.name,'') AS label FROM contracts c LEFT JOIN clients cl ON cl.id = c.client_id ORDER BY c.id DESC";
+  if (ref === 'properties') sql = "SELECT id, COALESCE(code || ' | ', '') || title || COALESCE(' | ' || NULLIF(TRIM(COALESCE(city,'') || ' - ' || COALESCE(district,''), ' -'), ''), '') || COALESCE(' (' || status || ')', '') AS label, owner_id, status, rent_price, sale_price FROM properties ORDER BY id DESC";
+  else if (ref === 'contracts') sql = "SELECT c.id, c.contract_no || ' (' || COALESCE(c.contract_type,'إيجار') || ') - ' || COALESCE(cl.name,'') AS label FROM contracts c LEFT JOIN clients cl ON cl.id = c.client_id ORDER BY c.id DESC";
   else if (ref === 'sales') sql = "SELECT s.id, 'بيع #' || s.id || ' - ' || COALESCE(p.title,'') AS label FROM sales s LEFT JOIN properties p ON p.id = s.property_id ORDER BY s.id DESC";
   else if (ref === 'discounts') sql = "SELECT id, name || ' (' || value || CASE WHEN discount_type = 'نسبة مئوية' THEN '%' ELSE '' END || ')' AS label, discount_type, value, active FROM discounts ORDER BY id DESC";
   else sql = `SELECT id, ${m.display} AS label FROM ${ref} ORDER BY label`;
@@ -413,8 +414,9 @@ app.get('/api/public/property/:token', (req, res) => {
 function afterSave(req, mod, id, rec, isNew) {
   if (mod === 'payments') syncSalePaid(rec.sale_id);
   // تحديث حالة العقار حسب العقد أو البيع
-  if (mod === 'contracts' && rec.status === 'ساري' && rec.property_id) {
-    db.prepare("UPDATE properties SET status = 'مؤجر' WHERE id = ?").run(rec.property_id);
+  const ctype = rec.contract_type || 'إيجار';
+  if (mod === 'contracts' && ['ساري', 'مكتمل'].includes(rec.status) && rec.property_id && ctype !== 'أخرى') {
+    db.prepare('UPDATE properties SET status = ? WHERE id = ?').run(ctype === 'بيع' ? 'مباع' : 'مؤجر', rec.property_id);
   }
   if (mod === 'sales' && rec.status === 'مكتمل' && rec.property_id) {
     db.prepare("UPDATE properties SET status = 'مباع' WHERE id = ?").run(rec.property_id);
@@ -422,7 +424,7 @@ function afterSave(req, mod, id, rec, isNew) {
   // تسجيل العمولة تلقائياً في قسم العمولات
   if ((mod === 'sales' || mod === 'contracts') && isNew && Number(rec.commission) > 0) {
     db.prepare('INSERT INTO commissions (agent_id, source, sale_id, contract_id, currency, exchange_rate, amount, com_date, paid, notes, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-      .run(rec.agent_id ?? null, mod === 'sales' ? 'بيع' : 'إيجار', mod === 'sales' ? id : null, mod === 'contracts' ? id : null,
+      .run(rec.agent_id ?? null, mod === 'sales' ? 'بيع' : (['بيع', 'إيجار'].includes(ctype) ? ctype : 'أخرى'), mod === 'sales' ? id : null, mod === 'contracts' ? id : null,
         rec.currency || 'دينار', rec.exchange_rate ?? null, rec.commission, mod === 'sales' ? rec.sale_date : rec.start_date, 'غير مستلمة', 'سُجلت تلقائياً', req.user.id);
   }
 }
