@@ -18,10 +18,7 @@ app=rep(app,'<button class="btn" onclick="window.print()">🖨️ طباعة</bu
 app=rep(app,'⬇️ تصدير Excel','📋 نسخ لإكسل')
 schema=schema.replace("module.exports = { modules, ACTIONS, PERMISSION_MODULES, CURRENCIES };","return { modules, ACTIONS, PERMISSION_MODULES, CURRENCIES };"); assert "module.exports" not in schema
 body=html.split('<body>')[1].split('<script')[0]
-body=rep(body,'<div class="error-msg" id="loginError"></div>','<div class="error-msg" id="loginError"></div><div class="demo-hint">نسخة تجريبية: المدير <b>admin</b> / <b>admin123</b> — موظف مبيعات <b>ali</b> / <b>123456</b></div>')
 body=body.replace('<div id="printArea"></div>','').replace('/logo.svg', LOGO)
-body=rep(body,'<button class="btn sm" id="logoutBtn">خروج</button>','<button class="btn sm" id="resetBtn" onclick="resetDemo()" title="ترجيع البيانات التجريبية">↺</button><button class="btn sm" id="logoutBtn">خروج</button>')
-body=rep(body,'<main class="content" id="content"></main>','<div class="demo-bar">نسخة تجريبية للتعديل: البيانات تنحفظ على هذا الجهاز فقط</div><main class="content" id="content"></main>')
 extra_css="""
 :root{color-scheme:light}
 body{font-family:'Tajawal','Segoe UI',Tahoma,Arial,sans-serif}
