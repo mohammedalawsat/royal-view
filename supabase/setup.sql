@@ -161,3 +161,11 @@ begin
   return v_id;
 end $$;
 revoke all on function public.rv_create_user(text, text, boolean, boolean) from anon;
+
+-- 8) تشديد: دوال المدير ما تنفتح إلا للمسجلين، ودوال الفحص الداخلية مسكرة
+revoke execute on function public.rv_claim_admin(), public.rv_add_member(uuid, boolean, boolean), public.rv_set_member(uuid, boolean, boolean),
+  public.rv_set_password(uuid, text), public.rv_delete_user(uuid), public.rv_create_user(text, text, boolean, boolean),
+  public.rv_is_admin(), public.rv_is_member() from public, anon;
+grant execute on function public.rv_add_member(uuid, boolean, boolean), public.rv_set_member(uuid, boolean, boolean),
+  public.rv_set_password(uuid, text), public.rv_delete_user(uuid), public.rv_create_user(text, text, boolean, boolean),
+  public.rv_is_admin(), public.rv_is_member() to authenticated;
