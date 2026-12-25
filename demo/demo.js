@@ -693,7 +693,7 @@ async function shareDialog(id) {
       ${offers.map((o) => `<div style="margin-top:6px"><span class="badge warn">عرض: ${esc(o.title)} - ${money(o.price)}</span></div>`).join('')}
     </div>
     ${media.length ? `<div class="media-grid" style="margin-bottom:14px">${media.map((m) => `<div class="media-item">${m.kind === 'video' ? `<video src="${m.url}" controls playsinline></video>` : `<img src="${m.url}" alt="">`}</div>`).join('')}</div>` : '<p class="muted">ارفع صور أو فيديو للعقار من نافذة العقار حتى تطلع هنا للزبون.</p>'}
-    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">${spec('المساحة', p.area_m2 ? p.area_m2 + ' م²' : '')}${spec('الغرف', p.rooms)}${spec('الحمامات', p.bathrooms)}${spec('الطابق', p.floor)}${spec('مؤثث', p.furnished)}</div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">${spec('أقرب نقطة دالة', p.landmark)}${spec('المساحة', p.area_m2 ? p.area_m2 + ' م²' : '')}${spec('مساحة البناء', p.building_area ? p.building_area + ' م²' : '')}${spec('عدد الطوابق', p.floors_count)}${spec('الواجهة', p.facade !== 'غير محدد' ? p.facade : '')}${spec('نوع السند', p.deed_type !== 'غير محدد' ? p.deed_type : '')}${spec('عمر البناء', p.building_age ? p.building_age + ' سنة' : '')}${spec('موقف سيارة', p.parking)}${spec('الخدمات', p.services)}${spec('الغرف', p.rooms)}${spec('الحمامات', p.bathrooms)}${spec('الطابق', p.floor)}${spec('مؤثث', p.furnished)}</div>
     ${p.description ? `<p style="white-space:pre-line">${esc(p.description)}</p>` : ''}
     ${ll ? `<div style="margin-top:10px">${iraqSvg([{ ll, r: 9, color: '#c0392b' }], false)}</div>` : ''}
     <div class="toolbar" style="margin-top:14px">

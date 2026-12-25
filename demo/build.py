@@ -7,6 +7,7 @@ app=open(A+'public/app.js').read()
 schema=open(A+'schema.js').read()
 demo=open(D+'demo.js').read()
 html=open(A+'public/index.html').read()
+i18n=open(A+'public/i18n-dict.js').read()+'\n'+open(A+'public/i18n.js').read()
 import base64
 LOGO='data:image/svg+xml;base64,'+base64.b64encode(open(A+'public/logo.svg','rb').read()).decode()
 def rep(s,a,b,count=1):
@@ -50,6 +51,7 @@ out=f"""<!DOCTYPE html>
 <body>{body}
 <script>window.LOGO_URL = '{LOGO}';</script>
 <script>window.HTML2PDF_SRC = 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.14.0/dist/html2pdf.bundle.min.js';</script>
+<script>{i18n}</script>
 <script>
 const SCHEMA = (function () {{
 {schema}

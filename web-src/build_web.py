@@ -10,6 +10,7 @@ app = open(R + 'public/app.js').read()
 schema = open(R + 'schema.js').read()
 demo = open(R + 'demo/demo.js').read()
 html = open(R + 'public/index.html').read()
+shutil_files = ['i18n-dict.js', 'i18n.js']
 LOGO = 'data:image/svg+xml;base64,' + base64.b64encode(open(R + 'public/logo.svg', 'rb').read()).decode()
 
 def rep(s, a, b, count=1):
@@ -89,6 +90,8 @@ out = f"""<!DOCTYPE html>
 <script src="config.js"></script>
 <script>window.LOGO_URL = 'logo.svg'; window.HTML2PDF_SRC = 'vendor/html2pdf/html2pdf.bundle.min.js';</script>
 <script>{setup_js}</script>
+<script src="i18n-dict.js"></script>
+<script src="i18n.js"></script>
 <script src="rv-supabase.js"></script>
 <script>
 const SCHEMA = (function () {{
@@ -107,6 +110,7 @@ os.makedirs(OUT + 'vendor/html2pdf', exist_ok=True)
 open(OUT + 'index.html', 'w').write(out)
 shutil.copy(R + 'public/logo.svg', OUT + 'logo.svg')
 shutil.copy(R + 'web-src/rv-supabase.js', OUT + 'rv-supabase.js')
+for f in shutil_files: shutil.copy(R + 'public/' + f, OUT + f)
 if not os.path.exists(OUT + 'config.js'):
     open(OUT + 'config.js', 'w').write("// رابط ومفتاح Supabase (المفتاح العام anon مخصص للمتصفح وآمن ينحط هنا)\nwindow.RV_CONFIG = {\n  supabaseUrl: '',\n  supabaseKey: '',\n};\n")
 NM = R + 'node_modules/'

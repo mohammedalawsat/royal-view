@@ -210,3 +210,19 @@ td.actions { white-space: nowrap; }
 
 .credit{text-align:center;font-size:12px;color:#8a9a95;margin-top:14px;letter-spacing:.5px;direction:ltr}
 .credit.side{color:rgba(255,255,255,.55);margin:auto 0 12px;padding-top:14px}
+
+/* اللغة */
+.lang-sel { border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; background: #fff; font-size: 13px; color: var(--text); cursor: pointer; }
+.lang-row { display: flex; justify-content: flex-end; margin: -8px -8px 6px; }
+html[dir="ltr"] body { direction: ltr; }
+html[dir="ltr"] th, html[dir="ltr"] td, html[dir="ltr"] .perm-table td:first-child, html[dir="ltr"] .perm-table th:first-child { text-align: left; }
+html[dir="ltr"] .pw-wrap .input { padding-left: 12px; padding-right: 44px; }
+html[dir="ltr"] .eye { left: auto; right: 4px; }
+html[dir="ltr"] .toast { left: auto; right: 22px; }
+html[dir="ltr"] .media-item .del { left: auto; right: 6px; }
+@media (max-width: 900px) {
+  html[dir="ltr"] .sidebar { right: auto; left: -260px; transition: left .2s; }
+  html[dir="ltr"] .sidebar.open { left: 0; box-shadow: 10px 0 40px rgba(0,0,0,.3); }
+  html[dir="ltr"] .table-wrap td { text-align: right; }
+  html[dir="ltr"] .table-wrap td::before { text-align: left; }
+}

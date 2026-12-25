@@ -392,6 +392,14 @@ function autoFill(mod, form) {
       if (mod === 'offers' && el('price') && !el('price').value) el('price').value = (el('offer_type').value === 'بيع' ? p.sale_price : p.rent_price) || '';
     });
   }
+  // اختيار المجمع يعبي المدينة والمنطقة والموقع إذا كانت فارغة
+  if (mod === 'properties' && el('place_id')) {
+    el('place_id').addEventListener('change', async () => {
+      if (!el('place_id').value) return;
+      let pl; try { pl = await api('/api/data/places/' + el('place_id').value); } catch { return; }
+      for (const k of ['city', 'district', 'location']) if (el(k) && !el(k).value && pl[k]) { el(k).value = pl[k]; el(k).dispatchEvent(new Event('change')); }
+    });
+  }
   if (mod === 'sales') {
     const calc = () => { el('final_price').value = (Number(el('price').value) || 0) - (Number(el('discount_amount').value) || 0); };
     el('price').addEventListener('input', calc);
@@ -937,7 +945,7 @@ function docHeader(no, date) {
 const convLine = (v, cur, rate) => cur === 'دولار' ? `<div class="muted" style="font-size:13px">سعر الصرف: 1$ = ${fmt(rate || S.rate)} د.ع — ما يعادل ${money(toIQD(v, cur, rate))}</div>` : '';
 
 const partyBox = (label, x) => `<div class="box"><b>${label}:</b> ${esc(x.name || '')}${x.national_id ? ` — رقم الهوية: ${esc(x.national_id)}` : ''}${x.job ? ` — المهنة: ${esc(x.job)}` : ''}${x.address ? ` — العنوان: ${esc(x.address)}` : ''}${x.phone ? ` — الهاتف: ${esc(x.phone)}` : ''}</div>`;
-const propBox = (label, p) => `<div class="box"><b>${label}:</b> ${esc(p.property_type || '')} ${esc(p.title || '')} ${p.code ? `(رمز ${esc(p.code)})` : ''} — ${esc([p.city, p.district, p.address].filter(Boolean).join(' - '))}${p.area_m2 ? ` — المساحة ${esc(p.area_m2)} م²` : ''}${p.rooms ? ` — ${esc(p.rooms)} غرف` : ''}${p.floor ? ` — الطابق ${esc(p.floor)}` : ''}</div>`;
+const propBox = (label, p) => `<div class="box"><b>${label}:</b> ${esc(p.property_type || '')} ${esc(p.title || '')} ${p.code ? `(رمز ${esc(p.code)})` : ''} — ${esc([p.city, p.district, p.address].filter(Boolean).join(' - '))}${p.landmark ? ` — قرب ${esc(p.landmark)}` : ''}${p.building_no ? ` — عمارة ${esc(p.building_no)}` : ''}${p.unit_no ? ` — شقة ${esc(p.unit_no)}` : ''}${p.area_m2 ? ` — المساحة ${esc(p.area_m2)} م²` : ''}${p.rooms ? ` — ${esc(p.rooms)} غرف` : ''}${p.floor ? ` — الطابق ${esc(p.floor)}` : ''}${p.deed_type && p.deed_type !== 'غير محدد' ? ` — السند: ${esc(p.deed_type)}` : ''}</div>`;
 function otherContractDoc(c, p, o, cl, disc, extra, type) {
   const cur = c.currency; let n = 0;
   const sale = type === 'بيع';
@@ -988,7 +996,7 @@ const DOC_BUILDERS = {
       <div class="box"><b>الطرف الأول (المؤجر):</b> ${esc(o.name || '')}${o.national_id ? ` — رقم الهوية: ${esc(o.national_id)}` : ''}${o.address ? ` — العنوان: ${esc(o.address)}` : ''}${o.phone ? ` — الهاتف: ${esc(o.phone)}` : ''}</div>
       <div class="box"><b>الطرف الثاني (المستأجر):</b> ${esc(cl.name || '')}${cl.national_id ? ` — رقم الهوية: ${esc(cl.national_id)}` : ''}${cl.job ? ` — المهنة: ${esc(cl.job)}` : ''}${cl.address ? ` — العنوان: ${esc(cl.address)}` : ''}${cl.phone ? ` — الهاتف: ${esc(cl.phone)}` : ''}
         ${cl.guarantor ? `<br><b>الكفيل:</b> ${esc(cl.guarantor)}${cl.guarantor_phone ? ` — الهاتف: ${esc(cl.guarantor_phone)}` : ''}` : ''}</div>
-      <div class="box"><b>المأجور:</b> ${esc(p.property_type || '')} ${p.code ? `(رمز ${esc(p.code)})` : ''} — ${esc([p.city, p.district, p.address].filter(Boolean).join(' - '))}
+      <div class="box"><b>المأجور:</b> ${esc(p.property_type || '')} ${p.code ? `(رمز ${esc(p.code)})` : ''} — ${esc([p.city, p.district, p.address].filter(Boolean).join(' - '))}${p.landmark ? ` — قرب ${esc(p.landmark)}` : ''}${p.building_no ? ` — عمارة ${esc(p.building_no)}` : ''}${p.unit_no ? ` — شقة ${esc(p.unit_no)}` : ''}
         ${p.area_m2 ? ` — المساحة ${esc(p.area_m2)} م²` : ''}${p.rooms ? ` — ${esc(p.rooms)} غرف` : ''}${p.floor ? ` — الطابق ${esc(p.floor)}` : ''}${p.furnished && p.furnished !== 'لا' ? ` — مؤثث (${esc(p.furnished)})` : ''}</div>
       <p><b>واتفق الطرفان وهما بكامل الأهلية المعتبرة شرعاً وقانوناً على ما يلي:</b></p>
       <ol>

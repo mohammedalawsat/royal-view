@@ -221,6 +221,22 @@ td.actions { white-space: nowrap; }
 .credit{text-align:center;font-size:12px;color:#8a9a95;margin-top:14px;letter-spacing:.5px;direction:ltr}
 .credit.side{color:rgba(255,255,255,.55);margin:auto 0 12px;padding-top:14px}
 
+/* اللغة */
+.lang-sel { border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; background: #fff; font-size: 13px; color: var(--text); cursor: pointer; }
+.lang-row { display: flex; justify-content: flex-end; margin: -8px -8px 6px; }
+html[dir="ltr"] body { direction: ltr; }
+html[dir="ltr"] th, html[dir="ltr"] td, html[dir="ltr"] .perm-table td:first-child, html[dir="ltr"] .perm-table th:first-child { text-align: left; }
+html[dir="ltr"] .pw-wrap .input { padding-left: 12px; padding-right: 44px; }
+html[dir="ltr"] .eye { left: auto; right: 4px; }
+html[dir="ltr"] .toast { left: auto; right: 22px; }
+html[dir="ltr"] .media-item .del { left: auto; right: 6px; }
+@media (max-width: 900px) {
+  html[dir="ltr"] .sidebar { right: auto; left: -260px; transition: left .2s; }
+  html[dir="ltr"] .sidebar.open { left: 0; box-shadow: 10px 0 40px rgba(0,0,0,.3); }
+  html[dir="ltr"] .table-wrap td { text-align: right; }
+  html[dir="ltr"] .table-wrap td::before { text-align: left; }
+}
+
 body{font-family:'Tajawal','Segoe UI',Tahoma,Arial,sans-serif}
 .sync-state{font-size:12px;color:#1e8e4e;background:#e9f6ef;border-radius:20px;padding:3px 10px;white-space:nowrap}
 .sync-state.bad{color:#b3261e;background:#fdecea}
@@ -304,6 +320,8 @@ function rvSetupScreen() {
   };
 }
 </script>
+<script src="i18n-dict.js"></script>
+<script src="i18n.js"></script>
 <script src="rv-supabase.js"></script>
 <script>
 const SCHEMA = (function () {
@@ -400,11 +418,22 @@ const modules = {
       { name: 'place_id', label: 'المجمع / الموقع', type: 'ref', ref: 'places', list: true },
       { name: 'city', label: 'المدينة', type: 'text', list: true },
       { name: 'district', label: 'المنطقة / الحي', type: 'text', list: true },
-      { name: 'address', label: 'العنوان التفصيلي', type: 'text' },
-      { name: 'area_m2', label: 'المساحة (م²)', type: 'number' },
+      { name: 'address', label: 'المحلة / الزقاق / رقم الدار', type: 'text' },
+      { name: 'landmark', label: 'أقرب نقطة دالة', type: 'text', required: true },
+      { name: 'building_no', label: 'رقم العمارة / البلوك', type: 'text', showIf: { property_type: ['شقة', 'مكتب', 'محل تجاري'] } },
+      { name: 'unit_no', label: 'رقم الشقة / المحل', type: 'text', showIf: { property_type: ['شقة', 'مكتب', 'محل تجاري'] } },
+      { name: 'floor', label: 'الطابق', type: 'text', showIf: { property_type: ['شقة', 'مكتب', 'محل تجاري'] } },
+      { name: 'floors_count', label: 'عدد الطوابق', type: 'number', showIf: { property_type: ['بيت', 'فيلا', 'عمارة'] } },
+      { name: 'area_m2', label: 'المساحة الكلية (م²)', type: 'number', required: true, list: true },
+      { name: 'building_area', label: 'مساحة البناء (م²)', type: 'number', showIf: { property_type: ['بيت', 'فيلا', 'عمارة'] } },
       { name: 'rooms', label: 'عدد الغرف', type: 'number' },
       { name: 'bathrooms', label: 'عدد الحمامات', type: 'number' },
-      { name: 'floor', label: 'الطابق', type: 'text' },
+      { name: 'facade', label: 'الواجهة', type: 'select', options: ['غير محدد', 'شمال', 'جنوب', 'شرق', 'غرب', 'زاوية'], default: 'غير محدد' },
+      { name: 'street_width', label: 'عرض الشارع (م)', type: 'number', showIf: { property_type: ['بيت', 'فيلا', 'عمارة', 'أرض', 'مخزن'] } },
+      { name: 'building_age', label: 'عمر البناء (سنوات)', type: 'number' },
+      { name: 'deed_type', label: 'نوع السند', type: 'select', options: ['طابو صرف', 'زراعي', 'مساطحة', 'حجة', 'عقد استثمار', 'غير محدد'], default: 'طابو صرف' },
+      { name: 'parking', label: 'موقف سيارة', type: 'select', options: ['لا', 'نعم'], default: 'لا' },
+      { name: 'services', label: 'الخدمات (ماء، كهرباء وطنية، مولدة، مصعد، حراسة...)', type: 'text' },
       { name: 'furnished', label: 'مؤثث', type: 'select', options: ['لا', 'نعم', 'جزئي'], default: 'لا' },
       ...cur(),
       { name: 'rent_price', label: 'سعر الإيجار الشهري', type: 'money', list: true },
@@ -979,6 +1008,14 @@ function autoFill(mod, form) {
       if (mod === 'offers' && el('price') && !el('price').value) el('price').value = (el('offer_type').value === 'بيع' ? p.sale_price : p.rent_price) || '';
     });
   }
+  // اختيار المجمع يعبي المدينة والمنطقة والموقع إذا كانت فارغة
+  if (mod === 'properties' && el('place_id')) {
+    el('place_id').addEventListener('change', async () => {
+      if (!el('place_id').value) return;
+      let pl; try { pl = await api('/api/data/places/' + el('place_id').value); } catch { return; }
+      for (const k of ['city', 'district', 'location']) if (el(k) && !el(k).value && pl[k]) { el(k).value = pl[k]; el(k).dispatchEvent(new Event('change')); }
+    });
+  }
   if (mod === 'sales') {
     const calc = () => { el('final_price').value = (Number(el('price').value) || 0) - (Number(el('discount_amount').value) || 0); };
     el('price').addEventListener('input', calc);
@@ -1524,7 +1561,7 @@ function docHeader(no, date) {
 const convLine = (v, cur, rate) => cur === 'دولار' ? `<div class="muted" style="font-size:13px">سعر الصرف: 1$ = ${fmt(rate || S.rate)} د.ع — ما يعادل ${money(toIQD(v, cur, rate))}</div>` : '';
 
 const partyBox = (label, x) => `<div class="box"><b>${label}:</b> ${esc(x.name || '')}${x.national_id ? ` — رقم الهوية: ${esc(x.national_id)}` : ''}${x.job ? ` — المهنة: ${esc(x.job)}` : ''}${x.address ? ` — العنوان: ${esc(x.address)}` : ''}${x.phone ? ` — الهاتف: ${esc(x.phone)}` : ''}</div>`;
-const propBox = (label, p) => `<div class="box"><b>${label}:</b> ${esc(p.property_type || '')} ${esc(p.title || '')} ${p.code ? `(رمز ${esc(p.code)})` : ''} — ${esc([p.city, p.district, p.address].filter(Boolean).join(' - '))}${p.area_m2 ? ` — المساحة ${esc(p.area_m2)} م²` : ''}${p.rooms ? ` — ${esc(p.rooms)} غرف` : ''}${p.floor ? ` — الطابق ${esc(p.floor)}` : ''}</div>`;
+const propBox = (label, p) => `<div class="box"><b>${label}:</b> ${esc(p.property_type || '')} ${esc(p.title || '')} ${p.code ? `(رمز ${esc(p.code)})` : ''} — ${esc([p.city, p.district, p.address].filter(Boolean).join(' - '))}${p.landmark ? ` — قرب ${esc(p.landmark)}` : ''}${p.building_no ? ` — عمارة ${esc(p.building_no)}` : ''}${p.unit_no ? ` — شقة ${esc(p.unit_no)}` : ''}${p.area_m2 ? ` — المساحة ${esc(p.area_m2)} م²` : ''}${p.rooms ? ` — ${esc(p.rooms)} غرف` : ''}${p.floor ? ` — الطابق ${esc(p.floor)}` : ''}${p.deed_type && p.deed_type !== 'غير محدد' ? ` — السند: ${esc(p.deed_type)}` : ''}</div>`;
 function otherContractDoc(c, p, o, cl, disc, extra, type) {
   const cur = c.currency; let n = 0;
   const sale = type === 'بيع';
@@ -1575,7 +1612,7 @@ const DOC_BUILDERS = {
       <div class="box"><b>الطرف الأول (المؤجر):</b> ${esc(o.name || '')}${o.national_id ? ` — رقم الهوية: ${esc(o.national_id)}` : ''}${o.address ? ` — العنوان: ${esc(o.address)}` : ''}${o.phone ? ` — الهاتف: ${esc(o.phone)}` : ''}</div>
       <div class="box"><b>الطرف الثاني (المستأجر):</b> ${esc(cl.name || '')}${cl.national_id ? ` — رقم الهوية: ${esc(cl.national_id)}` : ''}${cl.job ? ` — المهنة: ${esc(cl.job)}` : ''}${cl.address ? ` — العنوان: ${esc(cl.address)}` : ''}${cl.phone ? ` — الهاتف: ${esc(cl.phone)}` : ''}
         ${cl.guarantor ? `<br><b>الكفيل:</b> ${esc(cl.guarantor)}${cl.guarantor_phone ? ` — الهاتف: ${esc(cl.guarantor_phone)}` : ''}` : ''}</div>
-      <div class="box"><b>المأجور:</b> ${esc(p.property_type || '')} ${p.code ? `(رمز ${esc(p.code)})` : ''} — ${esc([p.city, p.district, p.address].filter(Boolean).join(' - '))}
+      <div class="box"><b>المأجور:</b> ${esc(p.property_type || '')} ${p.code ? `(رمز ${esc(p.code)})` : ''} — ${esc([p.city, p.district, p.address].filter(Boolean).join(' - '))}${p.landmark ? ` — قرب ${esc(p.landmark)}` : ''}${p.building_no ? ` — عمارة ${esc(p.building_no)}` : ''}${p.unit_no ? ` — شقة ${esc(p.unit_no)}` : ''}
         ${p.area_m2 ? ` — المساحة ${esc(p.area_m2)} م²` : ''}${p.rooms ? ` — ${esc(p.rooms)} غرف` : ''}${p.floor ? ` — الطابق ${esc(p.floor)}` : ''}${p.furnished && p.furnished !== 'لا' ? ` — مؤثث (${esc(p.furnished)})` : ''}</div>
       <p><b>واتفق الطرفان وهما بكامل الأهلية المعتبرة شرعاً وقانوناً على ما يلي:</b></p>
       <ol>
@@ -2633,7 +2670,7 @@ async function shareDialog(id) {
       ${offers.map((o) => `<div style="margin-top:6px"><span class="badge warn">عرض: ${esc(o.title)} - ${money(o.price)}</span></div>`).join('')}
     </div>
     ${media.length ? `<div class="media-grid" style="margin-bottom:14px">${media.map((m) => `<div class="media-item">${m.kind === 'video' ? `<video src="${m.url}" controls playsinline></video>` : `<img src="${m.url}" alt="">`}</div>`).join('')}</div>` : '<p class="muted">ارفع صور أو فيديو للعقار من نافذة العقار حتى تطلع هنا للزبون.</p>'}
-    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">${spec('المساحة', p.area_m2 ? p.area_m2 + ' م²' : '')}${spec('الغرف', p.rooms)}${spec('الحمامات', p.bathrooms)}${spec('الطابق', p.floor)}${spec('مؤثث', p.furnished)}</div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">${spec('أقرب نقطة دالة', p.landmark)}${spec('المساحة', p.area_m2 ? p.area_m2 + ' م²' : '')}${spec('مساحة البناء', p.building_area ? p.building_area + ' م²' : '')}${spec('عدد الطوابق', p.floors_count)}${spec('الواجهة', p.facade !== 'غير محدد' ? p.facade : '')}${spec('نوع السند', p.deed_type !== 'غير محدد' ? p.deed_type : '')}${spec('عمر البناء', p.building_age ? p.building_age + ' سنة' : '')}${spec('موقف سيارة', p.parking)}${spec('الخدمات', p.services)}${spec('الغرف', p.rooms)}${spec('الحمامات', p.bathrooms)}${spec('الطابق', p.floor)}${spec('مؤثث', p.furnished)}</div>
     ${p.description ? `<p style="white-space:pre-line">${esc(p.description)}</p>` : ''}
     ${ll ? `<div style="margin-top:10px">${iraqSvg([{ ll, r: 9, color: '#c0392b' }], false)}</div>` : ''}
     <div class="toolbar" style="margin-top:14px">
