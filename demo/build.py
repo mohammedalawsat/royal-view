@@ -6,6 +6,7 @@ css=open(A+'public/style.css').read()
 app=open(A+'public/app.js').read()
 schema=open(A+'schema.js').read()
 demo=open(D+'demo.js').read()
+demo+='\n'+open(A+'public/plus.js').read()
 html=open(A+'public/index.html').read()
 i18n=open(A+'public/i18n-dict.js').read()+'\n'+open(A+'public/i18n.js').read()
 import base64
@@ -43,7 +44,7 @@ out=f"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>رويال فيو</title>
 <link rel="icon" href="{LOGO}" type="image/svg+xml">
-<meta name="claude:search" content="برنامج رويال فيو لإدارة شركة عقارية باللغة العربية. يسجل المستخدم دخوله ويتابع العقارات والعروض والخصومات وعقود الإيجار وتواريخ انتهائها والمبيعات والعمولات والملاك والمستأجرين، مع خريطة العراق وصلاحيات المستخدمين. واجهة لوحة تحكم خضراء من اليمين لليسار.">
+<meta name="claude:search" content="برنامج رويال فيو لإدارة شركة عقارية باللغة العربية. يسجل المستخدم دخوله ويتابع العقارات والعروض والخصومات وعقود الإيجار وتواريخ انتهائها والمبيعات والعمولات والملاك والمستأجرين وعقود التخويل وطلبات الزبائن ووصولات العربون والمتابعة اليومية وسلة المحذوفات، مع خريطة العراق وصلاحيات المستخدمين. واجهة لوحة تحكم خضراء من اليمين لليسار.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 <style>{css}{extra_css}</style>

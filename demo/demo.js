@@ -21,7 +21,7 @@ async function hashPw(pw) {
 async function pwOk(user, pw) { return !!user && user.pwh === await hashPw(pw); }
 
 function emptyDb() {
-  const db = { seq: {}, t: {}, users: [], roles: [], settings: {}, log: [], files: [] };
+  const db = { seq: {}, t: {}, users: [], roles: [], settings: {}, log: [], files: [], trash: [] };
   for (const m of Object.keys(SCH.modules)) { db.t[m] = []; db.seq[m] = 0; }
   return db;
 }
@@ -58,7 +58,7 @@ const SNAP = new Map();          // آخر نسخة محفوظة لكل وثيق
 const QUEUE = [];                // كتابات تنتظر الإرسال
 let writing = false; let flushTimer = null;
 const LATEST = {};               // آخر لقطة وصلت لكل مجموعة وما انطبقت بعد
-const COLS = () => [...Object.keys(SCH.modules).map((m) => 't_' + m), 'users', 'files'];
+const COLS = () => [...Object.keys(SCH.modules).map((m) => 't_' + m), 'users', 'files', 'trash'];
 
 function currentDocs() {
   const out = new Map();
@@ -67,6 +67,7 @@ function currentDocs() {
   for (const m of Object.keys(SCH.modules)) for (const r of DB.t[m]) out.set(`t_${m}/${r.id}`, r);
   for (const u of DB.users) out.set(`users/${u.id}`, u);
   for (const f of DB.files) out.set(`files/${f.id}`, f);
+  for (const x of DB.trash) out.set(`trash/${x.id}`, x);
   return out;
 }
 function setStatus(txt, bad) {
@@ -129,6 +130,7 @@ function applySnap(col, snap) {
   for (const r of rows) SNAP.set(`${col}/${r.id}`, JSON.stringify(r));
   if (col === 'users') DB.users = rows;
   else if (col === 'files') DB.files = rows;
+  else if (col === 'trash') DB.trash = rows;
   else DB.t[col.slice(2)] = rows;
 }
 
@@ -176,12 +178,13 @@ async function startCloud(adminName) {
   }
   for (const m of Object.keys(SCH.modules)) if (DB.seq[m] == null) DB.seq[m] = 0;
   if (DB.seq.files == null) DB.seq.files = 0;
+  if (DB.seq.trash == null) DB.seq.trash = 0;
   const el = document.getElementById('cloudScreen'); if (el) el.remove();
   LOADED = true;
   return true;
 }
 function nextId(mod) {
-  const list = mod === 'files' ? DB.files : DB.t[mod];
+  const list = mod === 'files' || mod === 'trash' ? DB[mod] : [...DB.t[mod], ...DB.trash.filter((x) => x.mod === mod).map((x) => x.rec)];
   DB.seq[mod] = Math.max(Number(DB.seq[mod]) || 0, ...list.map((r) => r.id)) + 1;
   return DB.seq[mod];
 }
@@ -194,7 +197,10 @@ function curUser() {
   const u = DB.users.find((x) => x.id === SESSION_USER);
   if (!u || !u.active) E(401, 'يرجى تسجيل الدخول');
   const r = DB.roles.find((x) => x.id === u.role_id) || { name: '', permissions: {} };
-  return { id: u.id, username: u.username, full_name: u.full_name, active: u.active, role_id: u.role_id, role_name: r.name, permissions: r.name === 'مدير النظام' ? fullPerms() : (u.permissions || r.permissions) };
+  const perms = r.name === 'مدير النظام' ? fullPerms() : { ...(u.permissions || r.permissions) };
+  // الأقسام الجديدة تاخذ صلاحية أقرب قسم إلها لحد ما يحددها المدير
+  for (const [k, base] of [['requests', 'offers'], ['bookings', 'payments'], ['mandates', 'contracts'], ['handovers', 'contracts'], ['branches', 'places']]) if (!perms[k]) perms[k] = perms[base] || {};
+  return { id: u.id, username: u.username, full_name: u.full_name, active: u.active, role_id: u.role_id, role_name: r.name, permissions: perms };
 }
 const canU = (u, m, a) => !!(u.permissions[m] && u.permissions[m][a]);
 const needP = (u, m, a) => { if (!canU(u, m, a)) E(403, 'ليس لديك صلاحية لهذا الإجراء'); };
@@ -203,6 +209,7 @@ const logA = (u, action, module, rid) => { DB.log.unshift({ id: DB.log.length + 
 function refresh() {
   const t = todayStr();
   for (const c of DB.t.contracts) if (c.status === 'ساري' && c.end_date && c.end_date < t && ['إيجار', 'استثمار', undefined].includes(c.contract_type)) c.status = 'منتهي';
+  for (const a of DB.t.mandates) if (a.status === 'ساري' && a.end_date && a.end_date < t) a.status = 'منتهي';
   for (const o of DB.t.offers) if (o.status === 'فعال' && o.end_date && o.end_date < t) o.status = 'منتهي';
   for (const d of DB.t.discounts) if (d.active === 'نعم' && d.end_date && d.end_date < t) d.active = 'لا';
 }
@@ -214,16 +221,17 @@ function rateFor(date) {
 }
 const iq = (v, cur, rate) => (Number(v) || 0) * (cur === 'دولار' ? (Number(rate) || rateFor()) : 1);
 function autoNumber(mod, rec) {
-  const pfx = { payments: ['receipt_no', 'R-', 6], expenses: ['voucher_no', 'V-', 6], properties: ['code', 'P-', 4], contracts: ['contract_no', 'C-', 4] }[mod];
+  const pfx = { payments: ['receipt_no', 'R-', 6], expenses: ['voucher_no', 'V-', 6], properties: ['code', 'P-', 4], contracts: ['contract_no', 'C-', 4], bookings: ['booking_no', 'B-', 5], mandates: ['mandate_no', 'A-', 4], handovers: ['handover_no', 'H-', 5] }[mod];
   if (!pfx || rec[pfx[0]]) return;
+  if (mod === 'contracts' && branchOf(rec).code) { rec.contract_no = branchNo(rec); return; }
   rec[pfx[0]] = pfx[1] + String(Math.max(Number(DB.seq[mod]) || 0, ...DB.t[mod].map((r) => r.id)) + 1).padStart(pfx[2], '0');
 }
-function syncSalePaid(saleId) {
-  if (!saleId) return;
-  const sale = DB.t.sales.find((x) => x.id === saleId); if (!sale) return;
-  const rows = DB.t.payments.filter((p) => p.sale_id === saleId); if (!rows.length) return;
-  const t = rows.reduce((a, r) => a + iq(r.amount, r.currency, r.exchange_rate), 0);
-  sale.paid_amount = Math.round((sale.currency === 'دولار' ? t / (Number(sale.exchange_rate) || rateFor()) : t) * 100) / 100;
+function syncSalePaid(saleId, force) {
+  const sale = saleId && DB.t.sales.find((x) => x.id === saleId); if (!sale) return;
+  const rows = DB.t.payments.filter((p) => ownMoney(p) && (p.sale_id === saleId || (sale.contract_id && p.contract_id === sale.contract_id)));
+  if (!rows.length && !force) return;
+  const t = rows.reduce((a, r) => a + inCur(r, sale), 0);
+  sale.paid_amount = Math.round(t * 100) / 100;
 }
 function clean(mod, body) {
   const out = {}; const errors = [];
@@ -246,6 +254,7 @@ function compute(mod, rec, ex = {}) {
     const r = { ...ex, ...rec };
     rec.exchange_rate = rateFor(r.pay_date || r.exp_date || r.sale_date || r.start_date || r.com_date);
   }
+  if (mod === 'contracts') plusFees(rec, ex);
   if (mod === 'sales') rec.final_price = Number(rec.price ?? ex.price ?? 0) - Number(rec.discount_amount ?? ex.discount_amount ?? 0);
   if ((mod === 'contracts' || mod === 'sales') && rec.property_id && rec.owner_id == null) {
     const p = DB.t.properties.find((x) => x.id === rec.property_id); if (p) rec.owner_id = p.owner_id;
@@ -253,15 +262,35 @@ function compute(mod, rec, ex = {}) {
 }
 const lockedRec = (mod, rec) => { const m = SCH.modules[mod]; return !!(m.lockedIf && Object.entries(m.lockedIf).every(([k, v]) => v.includes(rec[k]))); };
 function after(u, mod, id, rec, isNew) {
-  if (mod === 'payments') syncSalePaid(rec.sale_id);
-  const setP = (s) => { const p = DB.t.properties.find((x) => x.id === rec.property_id); if (p && s) p.status = s; };
+  if (mod === 'payments') paymentTouched(rec);
+  if (mod === 'bookings') bookingTouched(u, rec);
+  const prop = rec.property_id && DB.t.properties.find((x) => x.id === rec.property_id);
+  const setP = (s) => { if (prop && s) prop.status = s; };
   const ctype = rec.contract_type || 'إيجار';
-  if (mod === 'contracts' && rec.property_id && ['ساري', 'مكتمل'].includes(rec.status)) setP(ctype === 'بيع' ? 'مباع' : ctype === 'أخرى' ? null : 'مؤجر');
-  if (mod === 'sales' && rec.status === 'مكتمل' && rec.property_id) setP('مباع');
-  if (Number(rec.commission) > 0 && ((mod === 'sales' && isNew) || (mod === 'contracts' && lockedRec(mod, rec) && !DB.t.commissions.some((c) => c.contract_id === id)))) {
-    DB.t.commissions.push({ id: nextId('commissions'), created_at: nowStamp(), created_by: u.id, agent_id: rec.agent_id ?? null, source: mod === 'sales' ? 'بيع' : ['بيع', 'إيجار'].includes(rec.contract_type || 'إيجار') ? (rec.contract_type || 'إيجار') : 'أخرى', sale_id: mod === 'sales' ? id : null, contract_id: mod === 'contracts' ? id : null, party: 'الطرفين', currency: rec.currency || 'دينار', exchange_rate: rec.exchange_rate ?? null, amount: rec.commission, com_date: mod === 'sales' ? rec.sale_date : rec.start_date, paid: 'غير مستلمة', notes: 'سُجلت تلقائياً' });
+  let hadCommission = false;
+  if (mod === 'contracts') {
+    if (['ساري', 'مكتمل'].includes(rec.status)) setP(ctype === 'بيع' ? 'مباع' : ctype === 'أخرى' ? null : 'مؤجر');
+    // العقد المجدد: القديم يصير "مجدد" من يثبت الجديد
+    if (rec.status === 'ساري' && rec.renewed_from) { const o = DB.t.contracts.find((x) => x.id === rec.renewed_from); if (o && ['ساري', 'منتهي'].includes(o.status)) o.status = 'مجدد'; }
+    if (rec.status === 'ملغي') cancelContract(rec);
+    // عقد البيع النهائي يسجل عملية البيع وحده، حتى ما تنكتب مرتين
+    if (ctype === 'بيع' && lockedRec(mod, rec)) {
+      let s = linkedSale(id) || DB.t.sales.find((x) => x.contract_id === id) || DB.t.sales.find((x) => !x.contract_id && x.property_id === rec.property_id && x.status !== 'ملغي');
+      if (s) hadCommission = DB.t.commissions.some((c) => c.sale_id === s.id);
+      else { s = { id: nextId('sales'), created_at: nowStamp(), created_by: u.id, discount_amount: 0, notes: 'سُجلت تلقائياً' }; DB.t.sales.push(s); }
+      Object.assign(s, { contract_id: id, property_id: rec.property_id, owner_id: rec.owner_id ?? null, client_id: rec.client_id, sale_date: rec.start_date, currency: rec.currency || 'دينار', exchange_rate: rec.exchange_rate ?? null,
+        price: Number(rec.sale_price) + Number(s.discount_amount || 0), final_price: rec.sale_price, agent_id: rec.agent_id ?? s.agent_id ?? null, status: rec.status === 'مكتمل' ? 'مكتمل' : 'قيد الإجراء' });
+      if (!hadCommission) s.commission = rec.commission ?? null;
+      syncSalePaid(s.id);
+    }
+  }
+  if (mod === 'sales') { if (rec.status === 'مكتمل') setP('مباع'); syncSalePaid(id); }
+  if (Number(rec.commission) > 0 && !hadCommission && ((mod === 'sales' && isNew) || (mod === 'contracts' && lockedRec(mod, rec) && !DB.t.commissions.some((c) => c.contract_id === id)))) {
+    const add = (party, amount) => { if (amount > 0) DB.t.commissions.push({ id: nextId('commissions'), created_at: nowStamp(), created_by: u.id, agent_id: rec.agent_id ?? null, source: mod === 'sales' ? 'بيع' : ['بيع', 'إيجار'].includes(ctype) ? ctype : 'أخرى', sale_id: mod === 'sales' ? id : null, contract_id: mod === 'contracts' ? id : null, party, collect: 'تُخصم من حسابه', currency: rec.currency || 'دينار', exchange_rate: rec.exchange_rate ?? null, amount, com_date: mod === 'sales' ? rec.sale_date : rec.start_date, paid: 'غير مستلمة', notes: 'سُجلت تلقائياً' }); };
+    if (mod === 'contracts' && hasFees(rec)) { add('المالك', netFee(rec, 'owner')); add('العميل', netFee(rec, 'client')); } else add('الطرفين', Number(rec.commission));
   }
 }
+
 const sum = (arr, f) => arr.reduce((a, x) => a + (Number(typeof f === 'function' ? f(x) : x[f]) || 0), 0);
 const between = (d, a, b) => d && d >= a && d <= b;
 
@@ -341,7 +370,7 @@ async function handle(method, path, q, body) {
         activeContracts: cnt(T.contracts, (c) => c.status === 'ساري'), draftContracts: cnt(T.contracts, (c) => c.status === 'مسودة'), pendingContracts: cnt(T.contracts, (c) => c.status === 'بانتظار موافقة الأسايش'), activeOffers: cnt(T.offers, (o) => o.status === 'فعال'), activeDiscounts: cnt(T.discounts, (d) => d.active === 'نعم'), owners: T.owners.length, clients: T.clients.length },
       money: {
         salesMonth: sum(T.sales.filter((s) => s.status !== 'ملغي' && (s.sale_date || '').slice(0, 7) === month), (x) => iq(x.final_price, x.currency, x.exchange_rate)),
-        paymentsMonth: sum(T.payments.filter((p) => (p.pay_date || '').slice(0, 7) === month), (x) => iq(x.amount, x.currency, x.exchange_rate)),
+        paymentsMonth: sum(T.payments.filter((p) => isRentPay(p) && (p.pay_date || '').slice(0, 7) === month), (x) => iq(x.amount, x.currency, x.exchange_rate)),
         commissionsMonth: sum(T.commissions.filter((c) => (c.com_date || '').slice(0, 7) === month), (x) => iq(x.amount, x.currency, x.exchange_rate)),
         commissionsUnpaid: sum(T.commissions.filter((c) => c.paid === 'غير مستلمة'), (x) => iq(x.amount, x.currency, x.exchange_rate)),
       },
@@ -368,10 +397,11 @@ async function handle(method, path, q, body) {
     for (const s of S2) { const ty = (T.properties.find((p) => p.id === s.property_id) || {}).property_type || '-'; types[ty] = types[ty] || { type: ty, n: 0, total: 0 }; types[ty].n++; types[ty].total += iq(s.final_price, s.currency, s.exchange_rate); }
     return {
       sales: { n: S2.length, gross: sum(S2, (x) => iq(x.price, x.currency, x.exchange_rate)), discounts: sum(S2, (x) => iq(x.discount_amount, x.currency, x.exchange_rate)), net: sum(S2, (x) => iq(x.final_price, x.currency, x.exchange_rate)), paid: sum(S2, (x) => iq(x.paid_amount, x.currency, x.exchange_rate)), commission: sum(S2, (x) => iq(x.commission, x.currency, x.exchange_rate)) },
-      payments: { total: sum(T.payments.filter((p) => between(p.pay_date, from, to)), (x) => iq(x.amount, x.currency, x.exchange_rate)) },
-      contracts: { n: T.contracts.filter((c) => between(c.start_date, from, to)).length, commission: sum(T.contracts.filter((c) => between(c.start_date, from, to)), (x) => iq(x.commission, x.currency, x.exchange_rate)) },
+      payments: { total: sum(T.payments.filter((p) => isRentPay(p) && between(p.pay_date, from, to)), (x) => iq(x.amount, x.currency, x.exchange_rate)) },
+      contracts: { n: T.contracts.filter((c) => isRent(c) && LIVE.includes(c.status) && between(c.start_date, from, to)).length, commission: sum(T.contracts.filter((c) => isRent(c) && LIVE.includes(c.status) && between(c.start_date, from, to)), (x) => iq(x.commission, x.currency, x.exchange_rate)) },
       byAgent: Object.values(agents).sort((a, b) => b.total - a.total),
       byType: Object.values(types),
+      byBranch: branchReport(from, to),
       byOwner: T.owners.map((o) => { const ps = T.properties.filter((p) => p.owner_id === o.id); return { owner: o.name, properties: ps.length, rented: ps.filter((p) => p.status === 'مؤجر').length, available: ps.filter((p) => p.status === 'متاح').length }; }).sort((a, b) => b.properties - a.properties),
     };
   }
@@ -392,7 +422,7 @@ async function handle(method, path, q, body) {
       else if (!(await pwOk(DB.users.find((x) => x.id === u.id), body.password || ''))) E(400, 'كلمة المرور غير صحيحة');
       if (String(body.confirm || '').trim() !== 'مسح') E(400, 'اكتب كلمة "مسح" للتأكيد');
       for (const m of Object.keys(SCH.modules)) { DB.t[m] = []; DB.seq[m] = 0; }
-      DB.log = [];
+      DB.log = []; DB.trash = [];
       if (!body.keepLists) for (const k of Object.keys(DB.settings)) if (k.startsWith('list_')) delete DB.settings[k];
       for (const f of DB.files) { try { if (ASSETS && f.asset) await ASSETS.delete(f.asset); } catch { /* */ } }
       DB.files = [];
@@ -485,6 +515,8 @@ async function handle(method, path, q, body) {
     return { ok: true, count: n };
   }
 
+  if (seg[0] === 'trash') return trashApi(u, method, seg);
+
   if (seg[0] === 'data') {
     const mod = seg[1]; const m = SCH.modules[mod]; if (!m) E(404, 'قسم غير موجود');
     const T = DB.t[mod]; const id = Number(seg[2]);
@@ -492,7 +524,7 @@ async function handle(method, path, q, body) {
       needP(u, mod, 'view'); refresh(); save();
       let rows = [...T];
       const qq = q.get('q');
-      if (qq) { const tf = m.fields.filter((f) => ['text', 'textarea', 'select'].includes(f.type)); rows = rows.filter((r) => tf.some((f) => String(r[f.name] ?? '').includes(qq))); }
+      if (qq) { const tf = m.fields.filter((f) => ['text', 'textarea', 'select'].includes(f.type)); const nq = normAr(qq); const rf = m.fields.filter((f) => f.type === 'ref'); rows = rows.filter((r) => tf.some((f) => normAr(r[f.name]).includes(nq)) || rf.some((f) => normAr(refText(f.ref, r[f.name])).includes(nq))); }
       for (const f of m.fields) { const v = q.get(f.name); if (v) rows = rows.filter((r) => String(r[f.name]) === v); }
       const media = m.media || m.attachments ? DB.files.filter((x) => x.kind === 'media') : [];
       return rows.sort((a, b) => b.id - a.id).map((r) => ({ ...r,
@@ -506,7 +538,7 @@ async function handle(method, path, q, body) {
       const { out, errors } = clean(mod, body || {});
       for (const f of m.fields) if (f.default !== undefined && out[f.name] == null) out[f.name] = f.default === 'today' ? todayStr() : f.default;
       autoNumber(mod, out);
-      compute(mod, out); errors.push(...required(mod, out));
+      compute(mod, out); errors.push(...required(mod, out), ...guard(mod, out, null, null));
       if (errors.length) E(400, errors.join('، '));
       out.id = nextId(mod); out.created_at = nowStamp(); out.created_by = u.id;
       T.push(out); after(u, mod, out.id, out, true); logA(u, 'إضافة', mod, out.id); save();
@@ -517,19 +549,21 @@ async function handle(method, path, q, body) {
       const ex = T.find((x) => x.id === id); if (!ex) E(404, 'غير موجود');
       const { out, errors } = clean(mod, body || {});
       if (lockedRec(mod, ex) && u.role_name !== 'مدير النظام') for (const k of Object.keys(out)) if (!(m.lockKeep || []).includes(k)) delete out[k];
-      compute(mod, out, ex); errors.push(...required(mod, { ...ex, ...out }));
+      compute(mod, out, ex); errors.push(...required(mod, { ...ex, ...out }), ...guard(mod, { ...ex, ...out }, id, ex));
       if (m.needApprovalFile && !lockedRec(mod, ex) && lockedRec(mod, { ...ex, ...out }) && !DB.files.some((x) => x.kind === 'media' && x.module === mod && x.record_id === id)) errors.push('لازم ترفق صورة موافقة الأسايش قبل ما تحول العقد إلى رسمي');
       if (errors.length) E(400, errors.join('، '));
-      const oldSale = ex.sale_id;
+      const oldSale = ex.sale_id; const oldContract = mod === 'payments' ? ex.contract_id : null;
       Object.assign(ex, out, { updated_at: nowStamp() }); after(u, mod, id, ex, false);
-      if (mod === 'payments' && oldSale !== ex.sale_id) syncSalePaid(oldSale); logA(u, 'تعديل', mod, id); save();
+      if (mod === 'payments') { if (oldSale !== ex.sale_id) syncSalePaid(oldSale, true); const os = linkedSale(oldContract); if (os && oldContract !== ex.contract_id) syncSalePaid(os.id, true); } logA(u, 'تعديل', mod, id); save();
       return { ok: true };
     }
     if (method === 'DELETE') {
       needP(u, mod, 'delete');
-      const old = T.find((x) => x.id === id);
+      const old = T.find((x) => x.id === id); if (!old) E(404, 'غير موجود');
+      const used = usedBy(mod, old); if (used) E(400, used);
       DB.t[mod] = T.filter((x) => x.id !== id);
-      if (mod === 'payments' && old) syncSalePaid(old.sale_id);
+      DB.trash.push({ id: nextId('trash'), mod, rec: JSON.parse(JSON.stringify(old)), at: nowStamp(), by: u.full_name || u.username });
+      afterDelete(mod, old);
       logA(u, 'حذف', mod, id); save();
       return { ok: true };
     }
@@ -567,6 +601,8 @@ function route() {
   if (PAGE === 'map') return renderMap(c);
   if (PAGE === 'accounts') return renderAccounts(c);
   if (PAGE === 'documents') return renderDocuments(c);
+  if (PAGE === 'trash') return renderTrash(c);
+  if (PAGE.startsWith('follow:')) return renderFollow(c, PAGE.slice(7));
   if (S.modules[PAGE]) return renderModule(c, PAGE);
 }
 document.addEventListener('click', (e) => {

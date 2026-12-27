@@ -31,6 +31,8 @@ demo = cut(demo, 'function setupPicker(', 'async function setupMedia(')
 demo = cut(demo, '// ---- الطباعة والتنزيل', "document.addEventListener('click', async (e) => {\n  const a = e.target.closest('a[href^=\"#doc-\"]');")
 demo = demo.replace('<p class="muted" style="font-size:13px">بالنسخة الكاملة هذي الصفحة تصير رابط مستقل تنشره على الفيسبوك أو ترسله للزبون، ويفتحه بدون تسجيل دخول.</p>', '')
 
+demo += '\n' + open(R + 'public/plus.js').read()
+
 body = html.split('<body>')[1].split('<script')[0]
 body = body.replace('/logo.svg', 'logo.svg')
 body = rep(body, '<span class="name" id="userName"></span>', '<span class="sync-state" id="syncState">☁️ محفوظ</span><span class="name" id="userName"></span>')

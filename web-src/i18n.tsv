@@ -677,3 +677,126 @@ by Mallooki	by Mallooki	by Mallooki
 الطرف الثاني:	Second party:	لایەنی دووەم:
 المبلغ:	Amount:	بڕ:
 التاريخ:	Date:	بەروار:
+أجور المكتب من الطرف الأول	Office fee from first party	کرێی ئۆفیس لە لایەنی یەکەم
+خصم أجور الطرف الأول	First party fee discount	داشکاندنی لایەنی یەکەم
+أجور المكتب من الطرف الثاني	Office fee from second party	کرێی ئۆفیس لە لایەنی دووەم
+خصم أجور الطرف الثاني	Second party fee discount	داشکاندنی لایەنی دووەم
+مجموع أجور المكتب	Total office fees	کۆی کرێی ئۆفیس
+تجديد لعقد سابق	Renewal of contract	نوێکردنەوەی گرێبەستی پێشوو
+نوع المبلغ	Payment type	جۆری بڕ
+مقدمة	Down payment	پێشەکی
+تأمينات	Deposit	بارمتە
+أجور مكتب	Office fees	کرێی ئۆفیس
+إرجاع تأمينات	Deposit refund	گەڕاندنەوەی بارمتە
+حصة المالك	Owner's share	بەشی خاوەن
+تُخصم من حسابه	Deducted from his account	لە حسابی دەبڕدرێت
+يدفعها نقداً	He pays in cash	بە نەختینە دەیدات
+تاريخ الاستلام	Date received	بەرواری وەرگرتن
+عقد البيع	Sale contract	گرێبەستی فرۆشتن
+الطلبات	Requests	داواکارییەکان
+طلب	Request	داواکاری
+اسم الزبون	Customer name	ناوی کڕیار
+أقل مساحة (م²)	Minimum area (m²)	کەمترین ڕووبەر (م²)
+أقل عدد غرف	Minimum rooms	کەمترین ژمارەی ژوور
+أعلى ميزانية	Maximum budget	زۆرترین بودجە
+تاريخ الطلب	Request date	بەرواری داواکاری
+جديد	New	نوێ
+قيد المتابعة	Following up	لە بەدواداچووندایە
+تم	Done	تەواو
+وصولات العربون	Booking deposits	پسوولەکانی عەربوون
+عربون	Booking deposit	عەربوون
+وصل عربون	Booking receipt	پسوولەی عەربوون
+الحجز صالح لغاية	Booking valid until	حجز کارایە تا
+تحول لعقد	Converted to contract	بوو بە گرێبەست
+رُجع للزبون	Returned to customer	گەڕێندرایەوە بۆ کڕیار
+سقط حق الزبون	Forfeited	مافی کڕیار نەما
+العقد اللي تحول إله	Resulting contract	گرێبەستە نوێیەکە
+تاريخ الإرجاع	Return date	بەرواری گەڕاندنەوە
+طباعة وصل العربون	Print booking receipt	چاپکردنی پسوولەی عەربوون
+تجديد	Renew	نوێکردنەوە
+تجديد العقد	Renew contract	نوێکردنەوەی گرێبەست
+العقارات المطابقة	Matching properties	موڵکە گونجاوەکان
+مطابقة ({n})	Matches ({n})	گونجاو ({n})
+تأمينات محفوظة للمستأجرين	Deposits held for tenants	بارمتەی پارێزراوی کرێچییان
+تأمينات محفوظة عدنا	Deposits we hold	بارمتەی لای ئێمە
+المتابعة اليومية	Daily follow-up	بەدواداچوونی ڕۆژانە
+أجرة متأخرة على المستأجر	Overdue rent	کرێی دواکەوتوو
+أجرة تستحق خلال {n} أيام	Rent due within {n} days	کرێ لە ماوەی {n} ڕۆژدا
+مبالغ للمالكين ما اندفعت	Unpaid to owners	پارەی نەدراوی خاوەنەکان
+عقود تحتاج تجديد	Contracts to renew	گرێبەستی پێویست بە نوێکردنەوە
+تأمينات ما انقبضت	Deposits not received	بارمتەی وەرنەگیراو
+تأمينات لازم ترجع	Deposits to return	بارمتەی پێویست بە گەڕاندنەوە
+مقدمات بيع ما اكتملت	Incomplete down payments	پێشەکی تەواونەکراو
+أجور مكتب ما انقبضت	Unreceived office fees	کرێی ئۆفیسی وەرنەگیراو
+عربون قرب ينتهي	Bookings about to expire	عەربوونی نزیک لە کۆتایی
+طلبات إلها عقار مطابق	Requests with a match	داواکاری کە موڵکی گونجاوی هەیە
+{n} عقار مطابق	{n} matching properties	{n} موڵکی گونجاو
+رجوع للرئيسية	Back to home	گەڕانەوە بۆ سەرەکی
+واتساب	WhatsApp	واتساپ
+الرمز	Code	کۆد
+السعر	Price	نرخ
+ماكو شي يحتاج متابعة هنا	Nothing to follow up here	هیچ شتێک پێویستی بە بەدواداچوون نییە
+ماكو عقار متاح يطابق هذا الطلب هسه	No available property matches this request now	ئێستا هیچ موڵکێکی گونجاو نییە
+تمت الإضافة. يطابق {n} من طلبات الزبائن	Added. Matches {n} customer requests	زیادکرا. لەگەڵ {n} داواکاری دەگونجێت
+هذا العقد مجدد مسبقاً	This contract is already renewed	ئەم گرێبەستە پێشتر نوێکراوەتەوە
+تاريخ الانتهاء قبل تاريخ البداية	End date is before start date	بەرواری کۆتایی پێش دەستپێکە
+هذا العقار مباع	This property is sold	ئەم موڵکە فرۆشراوە
+حصة مكتب وسيط	Broker office share	بەشی نووسینگەی ناوەندگیر
+لغة العقد	Contract language	زمانی گرێبەست
+عربي	Arabic	عەرەبی
+كوردي	Kurdish	کوردی
+الفرع	Branch	لق
+فرع	branch	لق
+الفروع	Branches	لقەکان
+كل الفروع	All branches	هەموو لقەکان
+بدون فرع	No branch	بێ لق
+اسم الفرع	Branch name	ناوی لق
+رمز الفرع بالإنكليزي (يدخل برقم العقد)	Branch code in English (used in contract no.)	کۆدی لق بە ئینگلیزی (دەچێتە ژمارەی گرێبەست)
+مسؤول الفرع	Branch manager	بەرپرسی لق
+العقود حسب الفرع	Contracts by branch	گرێبەست بەپێی لق
+المكتب الوسيط (إن وجد)	Broker office (if any)	نووسینگەی ناوەندگیر (ئەگەر هەبێت)
+حصة المكتب الوسيط	Broker office share	بەشی نووسینگەی ناوەندگیر
+سعر المتر	Price per m²	نرخی مەتر
+أجور المكتب	Office fees	کرێی ئۆفیس
+عقود التخويل	Mandates	گرێبەستەکانی ڕێپێدان
+عقد تخويل	Mandate	گرێبەستی ڕێپێدان
+نسخة التخويل الموقعة والمستمسكات	Signed mandate and documents	کۆپی واژۆکراو و بەڵگەنامەکان
+رقم التخويل (تلقائي)	Mandate no. (auto)	ژمارەی ڕێپێدان (خۆکار)
+التخويل لغرض	Mandate for	ڕێپێدان بۆ
+أقل سعر يقبله المالك	Owner's minimum price	کەمترین نرخی خاوەن
+تخويل حصري	Exclusive	تایبەت
+أجور المكتب المتفق عليها	Agreed office fees	کرێی ڕێککەوتووی ئۆفیس
+طباعة عقد التخويل	Print mandate	چاپکردنی ڕێپێدان
+محاضر التسليم	Handover records	کۆنووسەکانی ڕادەستکردن
+محضر تسليم	Handover record	کۆنووسی ڕادەستکردن
+صور حالة العقار والمحضر الموقع	Property condition photos and signed record	وێنەی دۆخی موڵک و کۆنووسی واژۆکراو
+رقم المحضر (تلقائي)	Record no. (auto)	ژمارەی کۆنووس (خۆکار)
+نوع المحضر	Record type	جۆری کۆنووس
+تسليم للمستأجر	Handover to tenant	ڕادەستکردن بە کرێچی
+استلام من المستأجر	Return from tenant	وەرگرتنەوە لە کرێچی
+قراءة مقياس الكهرباء	Electricity meter	خوێندنەوەی پێوەری کارەبا
+قراءة مقياس الماء	Water meter	خوێندنەوەی پێوەری ئاو
+عدد المفاتيح	Number of keys	ژمارەی کلیل
+حالة العقار	Property condition	دۆخی موڵک
+جيدة	Good	باش
+متوسطة	Fair	مامناوەند
+تحتاج صيانة	Needs maintenance	پێویستی بە چاککردنەوەیە
+الأثاث والمحتويات	Furniture and contents	کەلوپەل
+النواقص والأضرار	Defects and damage	کەموکوڕی و زیان
+طباعة محضر التسليم	Print handover record	چاپکردنی کۆنووس
+سلة المحذوفات	Trash	سەبەتەی سڕاوەکان
+ينتقل السجل لسلة المحذوفات، وتكدر ترجعه منها. نكمل؟	The record moves to the trash and can be restored. Continue?	تۆمارەکە دەچێتە سەبەتەی سڕاوەکان و دەگەڕێندرێتەوە. بەردەوام بین؟
+الحالية ({n})	Current ({n})	ئێستا ({n})
+الأرشيف ({n})	Archive ({n})	ئەرشیف ({n})
+الملغاة ({n})	Cancelled ({n})	هەڵوەشاوە ({n})
+السجل	Record	تۆمار
+تاريخ الحذف	Deleted on	بەرواری سڕینەوە
+استرجاع	Restore	گەڕاندنەوە
+حذف نهائي	Delete forever	سڕینەوەی یەکجاری
+السلة فارغة	Trash is empty	سەبەتەکە بەتاڵە
+رجع السجل لمكانه	Record restored	تۆمارەکە گەڕایەوە
+تم الحذف النهائي	Deleted forever	بە یەکجاری سڕایەوە
+حذف نهائي ويه مرفقاته؟ ما تكدر ترجعه بعدين.	Delete forever with its attachments? This can't be undone.	بە یەکجاری لەگەڵ هاوپێچەکان بسڕدرێتەوە؟ ناگەڕێندرێتەوە.
+تخويلات قرب تنتهي	Mandates expiring soon	ڕێپێدانی نزیک لە کۆتایی
+عقود بدون محضر تسليم	Contracts without handover	گرێبەست بێ کۆنووسی ڕادەستکردن
+حصص مكاتب وسيطة ما اندفعت	Unpaid broker shares	بەشی نەدراوی ناوەندگیر

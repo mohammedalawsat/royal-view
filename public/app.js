@@ -120,12 +120,13 @@ async function boot() {
 
 function buildNav() {
   const items = [['dashboard', '🏠', 'الرئيسية']];
-  const order = ['properties', 'places', 'offers', 'discounts', 'contracts', 'payments', 'expenses', 'sales', 'commissions', 'owners', 'clients', 'exchange_rates'];
+  const order = ['properties', 'places', 'mandates', 'offers', 'requests', 'bookings', 'discounts', 'contracts', 'handovers', 'payments', 'expenses', 'sales', 'commissions', 'owners', 'clients', 'branches', 'exchange_rates'];
   for (const k of order) if (can(k, 'view')) items.push([k, S.modules[k].icon, S.modules[k].label]);
   if (can('properties', 'view')) items.push(['map', '🗺️', 'خريطة العقارات']);
   const extra = [];
   if (can('accounts', 'view')) extra.push(['accounts', '📒', 'الحسابات والمطابقة']);
   if (can('documents', 'view')) extra.push(['documents', '🗂️', 'المستندات المحفوظة']);
+  if (Object.keys(S.modules).some((m) => can(m, 'delete')) && !window.RV_SERVER) extra.push(['trash', '🗑️', 'سلة المحذوفات']);
   if (can('reports', 'view')) extra.push(['reports', '📊', 'التقارير']);
   if (can('settings', 'view')) extra.push(['settings', '⚙️', 'الإعدادات والمستخدمين']);
   $('#nav').innerHTML = items.map(([k, i, l]) => `<a href="#/${k}" data-k="${k}"><span class="ico">${i}</span>${esc(l)}</a>`).join('')
@@ -165,7 +166,7 @@ function refLabel(ref, id) {
 function statusBadge(v) {
   const map = { 'متاح': 'ok', 'فعال': 'ok', 'ساري': 'ok', 'مكتمل': 'ok', 'مستلمة': 'ok', 'نعم': 'ok',
     'مؤجر': 'info', 'مجدد': 'info', 'قيد الإجراء': 'warn', 'محجوز': 'warn', 'قيد الصيانة': 'warn', 'غير مستلمة': 'warn', 'متوقف': 'warn',
-    'مباع': 'danger', 'منتهي': 'danger', 'ملغي': 'danger', 'لا': 'danger', 'مرفوض من الأسايش': 'danger', 'بانتظار موافقة الأسايش': 'pending', 'مسودة': 'draft' };
+    'مباع': 'danger', 'منتهي': 'danger', 'ملغي': 'danger', 'لا': 'danger', 'مرفوض من الأسايش': 'danger', 'بانتظار موافقة الأسايش': 'pending', 'مسودة': 'draft', 'جديد': 'info', 'قيد المتابعة': 'warn', 'تم': 'ok', 'تحول لعقد': 'ok', 'رُجع للزبون': 'info', 'سقط حق الزبون': 'danger' };
   const ic = { 'مسودة': '📝 ', 'بانتظار موافقة الأسايش': '⏳ ', 'مرفوض من الأسايش': '⛔ ', 'ساري': '✅ ' }[v] || '';
   return `<span class="badge ${map[v] || ''}">${ic}${esc(v)}</span>`;
 }
@@ -192,7 +193,7 @@ async function renderDashboard(c) {
   $('#pageTitle').textContent = 'الرئيسية';
   const d = await api('/api/dashboard');
   const st = (label, value, cls = '') => `<div class="stat ${cls}"><div class="label">${label}</div><div class="value">${value}</div></div>`;
-  let html = `<div class="grid stats">
+  let html = followTiles() + `<div class="grid stats">
     ${st('إجمالي العقارات', d.counts.properties)}
     ${st('عقارات متاحة', d.counts.available)}
     ${st('عقارات مؤجرة', d.counts.rented)}
@@ -238,18 +239,19 @@ async function renderModule(c, mod) {
   c.innerHTML = `<div class="toolbar">
       <input class="input" id="q" placeholder="بحث...">
       ${selects.slice(0, 3).map((f) => `<select class="input" data-filter="${f.name}" style="max-width:160px"><option value="">${esc(f.label)}: الكل</option>${f.options.map((o) => `<option>${esc(o)}</option>`).join('')}</select>`).join('')}
+      ${m.fields.some((f) => f.name === 'branch_id') && (S.lookups.branches || []).length ? `<select class="input" data-filter="branch_id" style="max-width:160px"><option value="">كل الفروع</option>${S.lookups.branches.map((o) => `<option value="${o.id}">${esc(o.label)}</option>`).join('')}</select>` : ''}
       <span class="spacer"></span>
       <button class="btn" id="exportBtn">⬇️ تصدير Excel</button>
       <button class="btn" onclick="window.print()">🖨️ طباعة</button>
       ${can(mod, 'create') ? `<button class="btn primary" id="addBtn">+ إضافة ${esc(m.single)}</button>` : ''}
-    </div><div id="tableArea"></div>`;
+    </div><div id="archTabs"></div><div id="tableArea"></div>`;
   let rows = [];
   const load = async () => {
     const params = new URLSearchParams();
     const q = $('#q').value.trim();
     if (q) params.set('q', q);
     $$('[data-filter]', c).forEach((s) => s.value && params.set(s.dataset.filter, s.value));
-    rows = await api(`/api/data/${mod}?${params}`);
+    rows = archiveTabs(mod, await api(`/api/data/${mod}?${params}`), params.has('q') || params.has('status'), load);
     drawTable(mod, rows);
   };
   let t;
@@ -272,19 +274,21 @@ function drawTable(mod, rows) {
   const fields = listFields(mod);
   const area = $('#tableArea');
   if (!rows.length) { area.innerHTML = '<div class="table-wrap"><div class="empty">لا توجد بيانات بعد</div></div>'; return; }
-  const extraHead = mod === 'contracts' ? '<th>المتبقي</th>' : mod === 'sales' ? '<th>المتبقي على المشتري</th>' : mod === 'properties' ? '<th>صور/فيديو</th>' : '';
+  const extraHead = mod === 'contracts' ? '<th>المتبقي</th>' : mod === 'sales' ? '<th>سعر المتر</th><th>المتبقي على المشتري</th>' : mod === 'properties' ? '<th>سعر المتر</th><th>صور/فيديو</th>' : '';
   area.innerHTML = `<div class="table-wrap"><table><thead><tr><th>#</th>${fields.map((f) => `<th>${esc(f.label)}</th>`).join('')}${extraHead}<th class="actions"></th></tr></thead>
     <tbody>${rows.map((r) => `<tr data-id="${r.id}" class="${mod === 'contracts' ? ({ 'مسودة': 'row-draft', 'بانتظار موافقة الأسايش': 'row-pending', 'مرفوض من الأسايش': 'row-rejected' }[r.status] || '') : ''}"><td>${r.id}</td>${fields.map((f) => `<td>${cellValue(f, r)}</td>`).join('')}
       ${mod === 'contracts' ? `<td>${r.status === 'ساري' || r.status === 'منتهي' ? daysBadge(r.days_left) : ''}</td>` : ''}
-      ${mod === 'sales' ? `<td>${money(r.remaining)}</td>` : ''}
-      ${mod === 'properties' ? `<td>${r.media_count ? `<span class="badge info">${r.media_count}</span>` : ''}</td>` : ''}
-      <td class="actions">${(S.modules[mod].docs || []).map((d) => `<button class="btn sm" data-pdoc="${d}" data-pid="${r.id}" title="طباعة">${{ contract: '📄 العقد', invoice: '🧾 فاتورة', receipt: '🖨️ طباعة', voucher: '🖨️ طباعة' }[d]}</button>`).join(' ')}
+      ${mod === 'sales' ? `<td>${perMeter(mod, r)}</td><td>${money(r.remaining)}</td>` : ''}
+      ${mod === 'properties' ? `<td>${perMeter(mod, r)}</td><td>${r.media_count ? `<span class="badge info">${r.media_count}</span>` : ''}</td>` : ''}
+      <td class="actions">${(S.modules[mod].docs || []).map((d) => `<button class="btn sm" data-pdoc="${d}" data-pid="${r.id}" title="طباعة">${{ contract: '📄 العقد', invoice: '🧾 فاتورة', receipt: '🖨️ طباعة', voucher: '🖨️ طباعة', booking: '🖨️ طباعة', mandate: '🖨️ طباعة', handover: '🖨️ طباعة' }[d]}</button>`).join(' ')}
+      ${mod === 'contracts' && needsRenew(r) && can('contracts', 'create') ? `<button class="btn sm" data-renew="${r.id}">🔄 تجديد</button>` : ''}
+      ${mod === 'requests' ? `<button class="btn sm" data-match="${r.id}">🏠 مطابقة (${matchProps(r).length})</button>` : ''}
       ${mod === 'properties' ? `<button class="btn sm" data-share="${r.id}" title="رابط للزبون">🔗</button>` : ''}
       ${can(mod, 'delete') ? `<button class="btn sm danger" data-del="${r.id}">حذف</button>` : ''}</td></tr>`).join('')}
     </tbody></table></div>`;
   $$('tbody tr', area).forEach((tr) => tr.onclick = (e) => { if (!e.target.closest('button')) openForm(mod, Number(tr.dataset.id), S.reload); });
   $$('[data-del]', area).forEach((b) => b.onclick = async () => {
-    if (!(await confirmBox('هل أنت متأكد من الحذف؟'))) return;
+    if (!(await confirmBox(window.RV_SERVER ? 'هل أنت متأكد من الحذف؟' : 'ينتقل السجل لسلة المحذوفات، وتكدر ترجعه منها. نكمل؟'))) return;
     try { await api(`/api/data/${mod}/${b.dataset.del}`, { method: 'DELETE' }); toast('تم الحذف'); S.reload(); } catch (e) { toast(e.message, true); }
   });
   $$('[data-share]', area).forEach((b) => b.onclick = () => shareDialog(Number(b.dataset.share)));
@@ -323,10 +327,10 @@ function fieldInput(f, v, readonly) {
   return `<input class="input" type="${type}" ${type === 'number' ? 'step="any"' : ''} name="${f.name}" value="${esc(val)}" ${dis} ${f.type === 'url' ? 'dir="ltr" placeholder="https://..."' : ''}>`;
 }
 
-async function openForm(mod, id, onSaved) {
+async function openForm(mod, id, onSaved, preset = {}) {
   const m = S.modules[mod];
   await Promise.all([...new Set(m.fields.filter((f) => f.type === 'ref').map((f) => f.ref))].map((r) => lookup(r)));
-  const rec = id ? await api(`/api/data/${mod}/${id}`) : {};
+  const rec = id ? await api(`/api/data/${mod}/${id}`) : { ...preset };
   const readonly = id ? !can(mod, 'edit') : !can(mod, 'create');
   const locked = !!(id && m.lockedIf && Object.entries(m.lockedIf).every(([k, v]) => v.includes(rec[k])) && !(S.user && S.user.role_name === 'مدير النظام'));
   const ro = (f) => readonly || (locked && !(m.lockKeep || []).includes(f.name));
@@ -369,10 +373,10 @@ async function openForm(mod, id, onSaved) {
     ${flow && locked ? '<div class="flow-note ok">🔒 هذا عقد رسمي مثبت بموافقة الأسايش. تقدر تغير الحالة والملاحظات بس. للتعديل الكامل: مدير النظام، أو ألغِ العقد وسوّي عقد جديد.</div>' : ''}
     <div class="error-msg" id="formErr"></div>`;
   const shareBtns = mod === 'properties' && id ? `<button class="btn" type="button" id="shareBtn">🔗 رابط للزبون / مشاركة</button>${rec.facebook_url ? `<a class="btn fb" href="${esc(rec.facebook_url)}" target="_blank" rel="noopener">بوست الفيسبوك ↗</a>` : ''}` : '';
-  const DOC_LABELS = { contract: '📄 طباعة العقد', invoice: '🧾 فاتورة', receipt: '🖨️ طباعة الوصل', voucher: '🖨️ طباعة السند' };
+  const DOC_LABELS = { contract: '📄 طباعة العقد', invoice: '🧾 فاتورة', receipt: '🖨️ طباعة الوصل', voucher: '🖨️ طباعة السند', booking: '🖨️ طباعة وصل العربون', mandate: '🖨️ طباعة عقد التخويل', handover: '🖨️ طباعة محضر التسليم' };
   if (flow) DOC_LABELS.contract = stage === 3 ? `📄 العقد النهائي (${rec.contract_type || 'إيجار'})` : '🖨️ طباعة المسودة';
   const docBtns = id ? (m.docs || []).filter((d) => !(flow && stage < 3 && d !== 'contract')).map((d) => `<button class="btn ${flow && stage === 3 && d === 'contract' ? 'primary big-print' : ''}" type="button" data-doc="${d}">${DOC_LABELS[d]}</button>`).join('') : '';
-  const foot = `${readonly || stage === 2 ? '' : `<button class="btn ${flow && stage === 3 ? '' : 'primary'}" id="saveBtn">${flow && stage === 1 ? 'حفظ المسودة' : 'حفظ'}</button>`}<button class="btn" data-close>إغلاق</button>${docBtns}${shareBtns}`;
+  const foot = `${readonly || stage === 2 ? '' : `<button class="btn ${flow && stage === 3 ? '' : 'primary'}" id="saveBtn">${flow && stage === 1 ? 'حفظ المسودة' : 'حفظ'}</button>`}<button class="btn" data-close>إغلاق</button>${docBtns}${shareBtns}${flow && stage === 3 && canRenew(rec) && can('contracts', 'create') ? `<button class="btn" type="button" data-renew="${id}">🔄 تجديد العقد</button>` : ''}${flow && stage === 3 && isRent(rec) && can('handovers', 'create') ? `<button class="btn" type="button" data-hand="${id}">🔑 محضر تسليم</button>` : ''}${mod === 'requests' && id ? `<button class="btn" type="button" data-match="${id}">🏠 العقارات المطابقة</button>` : ''}`;
   const md = modal(id ? `${m.single} #${id}` : `إضافة ${m.single}`, body, { foot });
   const form = $('#recForm', md.el);
 
@@ -427,7 +431,8 @@ async function openForm(mod, id, onSaved) {
       else {
         const r = await api(`/api/data/${mod}`, { method: 'POST', body: data });
         try { await upload(r.id); } catch (e) { toast('انحفظ بس الملفات ما انرفعت: ' + e.message, true); }
-        toast('تمت الإضافة');
+        const nm = mod === 'properties' ? openRequests().filter((q) => matchProps(q).some((p) => p.id === r.id)).length : 0;
+        toast(nm ? `تمت الإضافة. يطابق ${nm} من طلبات الزبائن` : 'تمت الإضافة');
         md.close();
       }
       S.lookups = {};
@@ -439,6 +444,7 @@ async function openForm(mod, id, onSaved) {
 // تعبئة تلقائية: عند اختيار العقار يتعبأ المالك والسعر، وعند اختيار الخصم يُحسب مبلغه
 function autoFill(mod, form) {
   const el = (n) => form.elements[n];
+  plusAutoFill(mod, form, el);
   if (el('property_id') && (mod === 'contracts' || mod === 'sales' || mod === 'offers')) {
     el('property_id').addEventListener('change', () => {
       const p = (S.lookups.properties || []).find((x) => x.id === Number(el('property_id').value));
@@ -665,6 +671,7 @@ async function renderReports(c) {
       <div class="card"><h3>💰 العمولات حسب الموظف</h3>${tbl(['الموظف', 'العدد', 'الإجمالي', 'المستلم', 'المتبقي'], r.byAgent.map((a) => [esc(a.agent), a.n, money(a.total), money(a.received), money(a.total - a.received)]))}</div>
       <div class="card"><h3>🏷️ المبيعات حسب نوع العقار</h3>${tbl(['النوع', 'العدد', 'الإجمالي'], r.byType.map((a) => [esc(a.type || '-'), a.n, money(a.total)]))}</div>
     </div>
+    ${(r.byBranch || []).length ? `<div class="card"><h3>🏬 العقود حسب الفرع</h3>${tbl(['الفرع', 'إيجار', 'بيع', 'أجور المكتب'], r.byBranch.map((a) => [esc(a.branch), a.rent, a.sale, money(a.fees)]))}</div>` : ''}
     <div class="card"><h3>👤 عقارات كل مالك</h3>${tbl(['المالك', 'عدد العقارات', 'مؤجر', 'متاح'], r.byOwner.map((a) => [esc(a.owner), a.properties, a.rented || 0, a.available || 0]))}</div>`;
   };
   $('#rgo').onclick = load;
@@ -1008,6 +1015,7 @@ const convLine = (v, cur, rate) => cur === 'دولار' ? `<div class="muted" st
 const partyBox = (label, x) => `<div class="box"><b>${label}:</b> ${esc(x.name || '')}${x.national_id ? ` — رقم الهوية: ${esc(x.national_id)}` : ''}${x.job ? ` — المهنة: ${esc(x.job)}` : ''}${x.address ? ` — العنوان: ${esc(x.address)}` : ''}${x.phone ? ` — الهاتف: ${esc(x.phone)}` : ''}</div>`;
 const propBox = (label, p) => `<div class="box"><b>${label}:</b> ${esc(p.property_type || '')} ${esc(p.title || '')} ${p.code ? `(رمز ${esc(p.code)})` : ''} — ${esc([p.city, p.district, p.address].filter(Boolean).join(' - '))}${p.landmark ? ` — قرب ${esc(p.landmark)}` : ''}${p.building_no ? ` — عمارة ${esc(p.building_no)}` : ''}${p.unit_no ? ` — شقة ${esc(p.unit_no)}` : ''}${p.area_m2 ? ` — المساحة ${esc(p.area_m2)} م²` : ''}${p.rooms ? ` — ${esc(p.rooms)} غرف` : ''}${p.floor ? ` — الطابق ${esc(p.floor)}` : ''}</div>`;
 function contractForm(c, p, o, cl, disc, place) {
+  if (c.contract_lang === 'كوردي') return contractFormKu(c, p, o, cl, disc, place);
   const cur = c.currency; const type = c.contract_type || 'إيجار';
   const sale = type === 'بيع'; const rent = type === 'إيجار' || type === 'استثمار';
   const A = (v) => v ? `(${amountText(v, cur)}) (${amountWords(v, cur)})` : '';
@@ -1030,6 +1038,7 @@ function contractForm(c, p, o, cl, disc, place) {
     ['العنوان', esc([p.city, p.district].filter(Boolean).join(' - ') + (p.landmark ? ` — قرب ${p.landmark}` : ''))],
   ];
   if (cl.guarantor) fields.push(['الكفيل', esc(cl.guarantor) + (cl.guarantor_phone ? ` — ${esc(cl.guarantor_phone)}` : '')]);
+  if (c.broker_name) fields.push(['المكتب الوسيط', esc(c.broker_name)]);
   let K = [];
   if (sale) {
     const rem = (Number(c.sale_price) || 0) - (Number(c.down_payment) || 0);
@@ -1044,7 +1053,7 @@ function contractForm(c, p, o, cl, disc, place) {
       c.breach_penalty ? `إذا تراجع أي من الطرفين عن هذا العقد أو أخل بأي من بنوده يلتزم الطرف المخالف بدفع تعويض قدره ${A(c.breach_penalty)} إلى الطرف المتضرر، دون الحاجة إلى إنذار أو مراجعة المحكمة، ويتحمل كذلك عمولة ${company} عن الطرفين.` : '',
       `رسوم ونفقات البيع ونقل الملكية والإفراز والتوحيد والتصحيح وضريبة العقار على الطرف الأول، ورسوم الكشف والتسجيل على الطرف الثاني، وفق القانون. وإذا لم يكن للعقار سند تسجيل دائم يتحمل كل طرف ما يخصه من نفقات نقل الملكية.`,
       `يلتزم الطرف الأول بعد توقيع هذا العقد بإصدار وكالة رسمية${c.lawyer_name ? ` للمحامي (${esc(c.lawyer_name)})${c.lawyer_phone ? ` رقم هاتفه (${esc(c.lawyer_phone)})` : ''}` : ''} لنقل وتسجيل العقار باسم الطرف الثاني في دائرة التسجيل العقاري.`,
-      c.commission ? `يلتزم الطرفان بدفع عمولة ${company} عن هذا البيع وقدرها ${A(c.commission)}.` : `يلتزم الطرفان بدفع عمولة ${company} عن هذا البيع حسب الاتفاق.`,
+      feesText(c, A) ? `أجور ${company} عن هذا البيع: ${feesText(c, A)}.` : c.commission ? `يلتزم الطرفان بدفع عمولة ${company} عن هذا البيع وقدرها ${A(c.commission)}.` : `يلتزم الطرفان بدفع عمولة ${company} عن هذا البيع حسب الاتفاق.`,
     ];
   } else if (rent) {
     K = [
@@ -1059,14 +1068,14 @@ function contractForm(c, p, o, cl, disc, place) {
       `الصيانة البسيطة الناتجة عن الاستعمال على الطرف الثاني، والصيانة الأساسية للبناء على الطرف الأول.`,
       `عند انتهاء مدة العقد يلتزم الطرف الثاني بتسليم العقار بالحالة التي استلمه بها، ما لم يتفق الطرفان على التجديد بعقد جديد.`,
       `إذا تأخر الطرف الثاني عن دفع البدل في موعده يحق للطرف الأول المطالبة بفسخ العقد وفق القانون.`,
-      c.commission ? `عمولة ${company}: ${A(c.commission)}.` : '',
+      feesText(c, A) ? `أجور ${company}: ${feesText(c, A)}.` : c.commission ? `عمولة ${company}: ${A(c.commission)}.` : '',
     ];
   } else {
     K = [
       c.subject ? `موضوع هذا العقد: (${esc(c.subject)}) ويخص العقار الموصوف أعلاه.` : '',
       c.contract_value ? `قيمة العقد ${A(c.contract_value)}.${rate}` : '',
       c.end_date_other ? `مدة العقد من (${esc(c.start_date || '')}) ولغاية (${esc(c.end_date_other)}).` : '',
-      c.commission ? `عمولة ${company}: ${A(c.commission)}.` : '',
+      feesText(c, A) ? `أجور ${company}: ${feesText(c, A)}.` : c.commission ? `عمولة ${company}: ${A(c.commission)}.` : '',
     ];
   }
   K.push(...String(c.notes || '').split('\n').map((x) => x.trim()).filter(Boolean).map(esc));
@@ -1076,7 +1085,7 @@ function contractForm(c, p, o, cl, disc, place) {
   const organizer = esc(refLabel('users', c.agent_id) || (S.user && (S.user.full_name || S.user.username)) || '');
   const head = `<div class="cf-head">
       <div><div class="cf-title">${esc(title)}</div><div class="cf-co"><img class="cf-logo" src="${window.LOGO_URL || '/logo.svg'}" alt=""><span>${company}</span></div></div>
-      <table class="cf-meta"><tr><th>الفرع</th><td>${esc(S.settings.company_branch || S.settings.company_address || S.settings.contract_city || '')}</td></tr>
+      <table class="cf-meta"><tr><th>الفرع</th><td>${esc(branchOf(c).name || S.settings.company_branch || S.settings.company_address || S.settings.contract_city || '')}</td></tr>
         <tr><th>رقم العقد</th><td dir="ltr">${esc(c.contract_no || '')}</td></tr><tr><th>التاريخ</th><td>${esc(c.start_date || '')}</td></tr></table></div>`;
   const draft = ['مسودة', 'بانتظار موافقة الأسايش', 'مرفوض من الأسايش'].includes(c.status);
   const appr = c.asayish_no ? `<div class="cf-appr">موافقة الأسايش رقم (${esc(c.asayish_no)}) بتاريخ (${esc(c.asayish_date || '')})</div>` : '';
@@ -1118,7 +1127,7 @@ const DOC_BUILDERS = {
       const amt = ct === 'بيع' ? r.sale_price : ct === 'أخرى' ? r.contract_value : r.rent_amount;
       rows = [[ct === 'بيع' ? `ثمن بيع ${p.title || ''} — عقد ${r.contract_no}` : ct === 'أخرى' ? `${r.subject || 'عقد'} — ${p.title || ''} — عقد ${r.contract_no}` : `بدل ${ct} ${p.title || ''} — عقد ${r.contract_no} — دفعة ${r.payment_cycle || ''}`, amt]];
       total = amt;
-      paid = pays.filter((x) => ['بيع', 'أخرى'].includes(r.contract_type) || (x.pay_date && x.pay_date.slice(0, 7) === today().slice(0, 7))).reduce((a, x) => a + toIQD(x.amount, x.currency, x.exchange_rate), 0) / (cur === 'دولار' ? (r.exchange_rate || S.rate) : 1);
+      paid = pays.filter(ownMoney).filter((x) => ['بيع', 'أخرى'].includes(r.contract_type) || (x.pay_date && x.pay_date.slice(0, 7) === today().slice(0, 7))).reduce((a, x) => a + toIQD(x.amount, x.currency, x.exchange_rate), 0) / (cur === 'دولار' ? (r.exchange_rate || S.rate) : 1);
     }
     return { no, title: `فاتورة ${no}`, html: `<div class="doc-page">${docHeader(no, date)}
       <div class="doc-title">فاتورة<small>${mod === 'sales' || r.contract_type === 'بيع' ? 'بيع عقار' : (r.contract_type || 'إيجار')}</small></div>
@@ -1139,7 +1148,7 @@ const DOC_BUILDERS = {
     let p = {};
     if (c.property_id) p = await getRec('properties', c.property_id);
     const from = cl.name || r.received_from || '';
-    const forText = [r.period, c.contract_no ? `عقد ${c.contract_type || 'إيجار'} رقم ${c.contract_no}${p.title ? ' — ' + p.title : ''}` : '', r.sale_id ? `عملية بيع رقم ${r.sale_id}` : ''].filter(Boolean).join(' — ');
+    const forText = [r.pay_type && r.pay_type !== 'أخرى' ? r.pay_type : '', r.period, c.contract_no ? `عقد ${c.contract_type || 'إيجار'} رقم ${c.contract_no}${p.title ? ' — ' + p.title : ''}` : '', r.sale_id ? `عملية بيع رقم ${r.sale_id}` : ''].filter(Boolean).join(' — ');
     return { no: r.receipt_no, title: `وصل قبض ${r.receipt_no}`, html: `<div class="doc-page half">${docHeader(r.receipt_no, r.pay_date)}
       <div class="doc-title">وصل قبض</div>
       <p>استلمنا من السيد/ة: <b>${esc(from)}</b></p>
@@ -1257,7 +1266,7 @@ async function listSavedDocs(holder, mod, id) {
 
 async function renderDocuments(c) {
   $('#pageTitle').textContent = 'المستندات المحفوظة';
-  const TYPES = { contract: 'عقد', invoice: 'فاتورة', receipt: 'وصل قبض', voucher: 'سند صرف' };
+  const TYPES = { contract: 'عقد', invoice: 'فاتورة', receipt: 'وصل قبض', voucher: 'سند صرف', booking: 'وصل عربون', mandate: 'عقد تخويل', handover: 'محضر تسليم' };
   c.innerHTML = `<div class="toolbar"><select class="input" id="dt" style="max-width:200px"><option value="">كل الأنواع</option>${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div><div id="dout"></div>`;
   const load = async () => {
     const docs = await api('/api/documents' + ($('#dt').value ? '?doc_type=' + $('#dt').value : ''));
@@ -1315,6 +1324,7 @@ async function renderAccounts(c, tab = 'cash') {
   const out = $('#aout');
   const [payments, expenses, contracts, sales, commissions, clients, owners, properties] = await Promise.all(
     ['payments', 'expenses', 'contracts', 'sales', 'commissions', 'clients', 'owners', 'properties'].map((m) => safeList(m)));
+  if (window.RV_SERVER) Object.assign(DB.t, { payments, expenses, contracts, sales, commissions, clients, owners, properties });
   const st = (l, v, cls = 'gold') => `<div class="stat ${cls}"><div class="label">${l}</div><div class="value">${v}</div></div>`;
 
   if (tab === 'cash') {
@@ -1325,14 +1335,16 @@ async function renderAccounts(c, tab = 'cash') {
       const inR = payments.filter((p) => p.pay_date >= f && p.pay_date <= t);
       const outR = expenses.filter((p) => p.exp_date >= f && p.exp_date <= t);
       const byCur = (arr, cur) => arr.filter((x) => (x.currency || 'دينار') === cur).reduce((a, x) => a + (x.amount || 0), 0);
+      const bk = bookingCash(f, t);
       const lines = [
+        ...bk.lines,
         ...inR.map((p) => ({ doc: ['receipt', 'payments', p.id], date: p.pay_date, desc: `قبض ${p.receipt_no || ''} — ${p.period || refLabel('clients', p.client_id) || p.received_from || ''}${origAmt(p)}`, debit: toIQD(p.amount, p.currency, p.exchange_rate) })),
         ...outR.map((p) => ({ doc: ['voucher', 'expenses', p.id], date: p.exp_date, desc: `صرف ${p.voucher_no || ''} — ${p.category || ''} ${p.paid_to || ''}${origAmt(p)}`, credit: toIQD(p.amount, p.currency, p.exchange_rate) })),
       ];
       const L = ledgerTable(lines, 'قبض (داخل)', 'صرف (طالع)');
       $('#cash').innerHTML = `<div class="grid stats">
         ${st('مجموع المقبوض (بالدينار)', money(L.td))}${st('مجموع المصروف (بالدينار)', money(L.tc))}${st('رصيد الصندوق (بالدينار)', money(L.bal), '')}
-        ${st('صافي الدينار النقدي', money(byCur(inR, 'دينار') - byCur(outR, 'دينار')), '')}${st('صافي الدولار النقدي', usd(byCur(inR, 'دولار') - byCur(outR, 'دولار')), '')}
+        ${st('صافي الدينار النقدي', money(byCur(inR, 'دينار') - byCur(outR, 'دينار') + bk.iqd), '')}${st('صافي الدولار النقدي', usd(byCur(inR, 'دولار') - byCur(outR, 'دولار') + bk.usd), '')}${st('تأمينات محفوظة للمستأجرين', money(heldTotal()), '')}
       </div>${L.html}`;
     };
     await Promise.all(['clients'].map((r) => lookup(r)));
@@ -1341,9 +1353,9 @@ async function renderAccounts(c, tab = 'cash') {
 
   if (tab === 'reconcile') {
     const t = today();
-    const cRows = contracts.filter((x) => x.status !== 'ملغي').map((x) => {
+    const cRows = contracts.filter((x) => x.status !== 'ملغي' && !linkedSale(x.id)).map((x) => {
       const due = contractDues(x, t).reduce((a, d) => a + d.iqd, 0);
-      const paid = payments.filter((p) => p.contract_id === x.id).reduce((a, p) => a + toIQD(p.amount, p.currency, p.exchange_rate), 0);
+      const paid = payments.filter((p) => p.contract_id === x.id && ownMoney(p)).reduce((a, p) => a + payIqd(p), 0);
       const cl = clients.find((k) => k.id === x.client_id) || {};
       return { x, cl, due, paid, rem: due - paid };
     });
@@ -1375,21 +1387,14 @@ async function renderAccounts(c, tab = 'cash') {
       let L; let summary = '';
       if (tab === 'client') {
         const lines = [];
-        for (const k of contracts.filter((x) => x.client_id === id)) for (const d of contractDues(k)) lines.push({ date: d.date, desc: d.desc + (d.currency === 'دولار' ? ` (${usd(d.amount)})` : ''), debit: d.iqd });
+        for (const k of contracts.filter((x) => x.client_id === id && !linkedSale(x.id))) for (const d of contractDues(k)) lines.push({ date: d.date, desc: d.desc + (d.currency === 'دولار' ? ` (${usd(d.amount)})` : ''), debit: d.iqd });
         for (const s of sales.filter((x) => x.client_id === id && x.status !== 'ملغي')) lines.push({ doc: ['invoice', 'sales', s.id], date: s.sale_date, desc: `شراء عقار — بيع #${s.id}`, debit: toIQD(s.final_price, s.currency, s.exchange_rate) });
         const myContracts = contracts.filter((x) => x.client_id === id).map((x) => x.id); const mySales = sales.filter((x) => x.client_id === id).map((x) => x.id);
-        for (const p of payments.filter((x) => x.client_id === id || myContracts.includes(x.contract_id) || mySales.includes(x.sale_id))) lines.push({ doc: ['receipt', 'payments', p.id], date: p.pay_date, desc: `دفعة — وصل ${p.receipt_no || ''} ${p.period || ''}${origAmt(p)}`, credit: toIQD(p.amount, p.currency, p.exchange_rate) });
+        for (const p of payments.filter((x) => ownMoney(x) && (x.client_id === id || myContracts.includes(x.contract_id) || mySales.includes(x.sale_id)))) lines.push({ doc: ['receipt', 'payments', p.id], date: p.pay_date, desc: `دفعة — وصل ${p.receipt_no || ''} ${p.period || ''}${origAmt(p)}`, credit: payIqd(p) });
         L = ledgerTable(lines, 'عليه (مستحق)', 'دفع');
-        summary = `${st('مجموع المستحق', money(L.td))}${st('مجموع المدفوع', money(L.tc))}${st(L.bal > 0 ? 'باقي عليه' : 'رصيد له', money(Math.abs(L.bal)), '')}`;
+        summary = `${st('مجموع المستحق', money(L.td))}${st('مجموع المدفوع', money(L.tc))}${st(L.bal > 0 ? 'باقي عليه' : 'رصيد له', money(Math.abs(L.bal)), '')}${st('تأمينات محفوظة عدنا', money(myContracts.reduce((a, k) => a + depHeld(k), 0)), '')}`;
       } else {
-        const props = properties.filter((p) => p.owner_id === id).map((p) => p.id);
-        const myC = contracts.filter((x) => props.includes(x.property_id) || x.owner_id === id); const myS = sales.filter((x) => props.includes(x.property_id) || x.owner_id === id);
-        const cIds = myC.map((x) => x.id); const sIds = myS.map((x) => x.id);
-        const lines = [];
-        for (const p of payments.filter((x) => cIds.includes(x.contract_id) || sIds.includes(x.sale_id))) lines.push({ doc: ['receipt', 'payments', p.id], date: p.pay_date, desc: `مقبوض لحسابه — وصل ${p.receipt_no || ''} ${p.period || ''}${origAmt(p)}`, debit: toIQD(p.amount, p.currency, p.exchange_rate) });
-        for (const k of commissions.filter((x) => (cIds.includes(x.contract_id) || sIds.includes(x.sale_id)) && x.party !== 'العميل')) lines.push({ date: k.com_date, desc: `عمولة المكتب${k.party === 'الطرفين' ? ' (حصة المالك)' : ''}`, credit: toIQD(k.amount, k.currency, k.exchange_rate) / (k.party === 'الطرفين' ? 2 : 1) });
-        for (const e of expenses.filter((x) => x.category === 'صيانة' && x.charge_to === 'المالك' && props.includes(x.property_id))) lines.push({ doc: ['voucher', 'expenses', e.id], date: e.exp_date, desc: `صيانة على حسابه — سند ${e.voucher_no || ''} ${e.description || ''}${origAmt(e)}`, credit: toIQD(e.amount, e.currency, e.exchange_rate) });
-        for (const e of expenses.filter((x) => x.owner_id === id)) lines.push({ doc: ['voucher', 'expenses', e.id], date: e.exp_date, desc: `دُفع له — سند ${e.voucher_no || ''} ${e.description || ''}${origAmt(e)}`, credit: toIQD(e.amount, e.currency, e.exchange_rate) });
+        const lines = ownerLines(id);
         L = ledgerTable(lines, 'له (مقبوض لحسابه)', 'خُصم / دُفع له');
         summary = `${st('مقبوض لحسابه', money(L.td))}${st('عمولات ومدفوعات له', money(L.tc))}${st(L.bal >= 0 ? 'باقي له عند الشركة' : 'عليه للشركة', money(Math.abs(L.bal)), '')}`;
       }
