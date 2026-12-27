@@ -314,7 +314,7 @@ const upload = multer({
     filename: (req, file, cb) => cb(null, `${Date.now()}-${crypto.randomBytes(4).toString('hex')}${path.extname(file.originalname).toLowerCase()}`),
   }),
   limits: { fileSize: 500 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => cb(null, /^(image|video)\//.test(file.mimetype)),
+  fileFilter: (req, file, cb) => cb(null, /^(image|video)\//.test(file.mimetype) || (file.mimetype === 'application/pdf' && !!(modules[req.params.module] || {}).attachments)),
 });
 
 app.get('/api/media/:module/:id', auth, (req, res) => {
@@ -326,7 +326,7 @@ app.post('/api/media/:module/:id', auth, (req, res, next) => {
   next();
 }, upload.array('files', 20), (req, res) => {
   const ins = db.prepare('INSERT INTO media (module, record_id, kind, filename, original_name) VALUES (?,?,?,?,?)');
-  for (const f of req.files || []) ins.run(req.params.module, Number(req.params.id), f.mimetype.startsWith('video') ? 'video' : 'image', f.filename, Buffer.from(f.originalname, 'latin1').toString('utf8'));
+  for (const f of req.files || []) ins.run(req.params.module, Number(req.params.id), f.mimetype === 'application/pdf' ? 'pdf' : f.mimetype.startsWith('video') ? 'video' : 'image', f.filename, Buffer.from(f.originalname, 'latin1').toString('utf8'));
   res.json({ ok: true, count: (req.files || []).length });
 });
 app.delete('/api/media/:mediaId', auth, (req, res) => {
@@ -441,10 +441,10 @@ const recDate = (rec) => rec.pay_date || rec.exp_date || rec.sale_date || rec.st
 const toIQD = (amount, currency, rate) => (Number(amount) || 0) * (currency === 'دولار' ? (Number(rate) || rateFor()) : 1);
 
 function autoNumber(mod, rec) {
-  const pfx = { payments: ['receipt_no', 'R-'], expenses: ['voucher_no', 'V-'] }[mod];
+  const pfx = { payments: ['receipt_no', 'R-', 6], expenses: ['voucher_no', 'V-', 6], properties: ['code', 'P-', 4], contracts: ['contract_no', 'C-', 4] }[mod];
   if (!pfx || rec[pfx[0]]) return;
   const last = db.prepare(`SELECT MAX(id) AS n FROM ${mod}`).get().n || 0;
-  rec[pfx[0]] = pfx[1] + String(last + 1).padStart(6, '0');
+  rec[pfx[0]] = pfx[1] + String(last + 1).padStart(pfx[2], '0');
 }
 
 // يحدّث "المبلغ المدفوع" بالبيع من مجموع وصولات القبض المرتبطة بيه
@@ -494,7 +494,7 @@ app.get('/api/data/:module', auth, modParam, (req, res, next) => need(req.params
   let extra = '';
   if (mod === 'contracts') extra = ", CAST(julianday(t.end_date) - julianday(date('now','localtime')) AS INTEGER) AS days_left";
   if (mod === 'sales') extra = ', (COALESCE(t.final_price,0) - COALESCE(t.paid_amount,0)) AS remaining';
-  if (m.media) extra += ", (SELECT COUNT(*) FROM media WHERE module = '" + mod + "' AND record_id = t.id) AS media_count";
+  if (m.media || m.attachments) extra += ", (SELECT COUNT(*) FROM media WHERE module = '" + mod + "' AND record_id = t.id) AS media_count";
   const rows = db.prepare(`SELECT t.*${extra} FROM ${mod} t ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY t.id DESC`).all(...params);
   res.json(rows);
 });

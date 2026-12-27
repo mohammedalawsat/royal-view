@@ -44,6 +44,7 @@ const modules = {
   owners: {
     label: 'الملاك',
     single: 'مالك',
+    attachments: true,
     icon: '👤',
     display: 'name',
     fields: [
@@ -60,6 +61,7 @@ const modules = {
   clients: {
     label: 'العملاء (الطرف الثاني)',
     single: 'عميل',
+    attachments: true,
     icon: '🧑‍🤝‍🧑',
     display: 'name',
     fields: [
@@ -82,7 +84,7 @@ const modules = {
     icon: '🏢',
     display: 'title',
     fields: [
-      { name: 'code', label: 'رمز العقار', type: 'text', list: true },
+      { name: 'code', label: 'رمز العقار (تلقائي)', type: 'text', list: true },
       { name: 'title', label: 'اسم / وصف مختصر', type: 'text', required: true, list: true },
       { name: 'property_type', label: 'نوع العقار', type: 'select', listKey: 'property_types', options: PROPERTY_TYPES, default: 'شقة', list: true },
       { name: 'purpose', label: 'الغرض', type: 'select', options: PURPOSES, default: 'إيجار', list: true },
@@ -103,8 +105,6 @@ const modules = {
       { name: 'bathrooms', label: 'عدد الحمامات', type: 'number' },
       { name: 'facade', label: 'الواجهة', type: 'select', options: ['غير محدد', 'شمال', 'جنوب', 'شرق', 'غرب', 'زاوية'], default: 'غير محدد' },
       { name: 'street_width', label: 'عرض الشارع (م)', type: 'number', showIf: { property_type: ['بيت', 'فيلا', 'عمارة', 'أرض', 'مخزن'] } },
-      { name: 'building_age', label: 'عمر البناء (سنوات)', type: 'number' },
-      { name: 'deed_type', label: 'نوع السند', type: 'select', options: ['طابو صرف', 'زراعي', 'مساطحة', 'حجة', 'عقد استثمار', 'غير محدد'], default: 'طابو صرف' },
       { name: 'parking', label: 'موقف سيارة', type: 'select', options: ['لا', 'نعم'], default: 'لا' },
       { name: 'services', label: 'الخدمات (ماء، كهرباء وطنية، مولدة، مصعد، حراسة...)', type: 'text' },
       { name: 'furnished', label: 'مؤثث', type: 'select', options: ['لا', 'نعم', 'جزئي'], default: 'لا' },
@@ -164,7 +164,7 @@ const modules = {
     fields: [
       // نوع العقد يحدد الحقول اللي تطلع (showIf)
       { name: 'contract_type', label: 'نوع العقد', type: 'select', options: ['إيجار', 'بيع', 'استثمار', 'أخرى'], default: 'إيجار', required: true, list: true },
-      { name: 'contract_no', label: 'رقم العقد', type: 'text', required: true, list: true },
+      { name: 'contract_no', label: 'رقم العقد (تلقائي)', type: 'text', list: true },
       { name: 'subject', label: 'موضوع العقد', type: 'text', required: true, showIf: { contract_type: ['أخرى'] } },
       { name: 'property_id', label: 'العقار', type: 'ref', ref: 'properties', required: true, list: true },
       { name: 'owner_id', label: 'الطرف الأول (المالك)', type: 'ref', ref: 'owners', list: true },
@@ -178,6 +178,11 @@ const modules = {
       { name: 'sale_price', label: 'سعر البيع', type: 'money', required: true, showIf: { contract_type: ['بيع'] } },
       { name: 'down_payment', label: 'المقدمة المدفوعة عند التوقيع', type: 'money', showIf: { contract_type: ['بيع'] } },
       { name: 'handover_date', label: 'تاريخ تسليم العقار', type: 'date', showIf: { contract_type: ['بيع'] } },
+      { name: 'remaining_method', label: 'طريقة دفع المبلغ المتبقي', type: 'text', default: 'كاش', showIf: { contract_type: ['بيع'] } },
+      { name: 'delay_penalty', label: 'غرامة تأخير التسليم عن كل يوم', type: 'money', showIf: { contract_type: ['بيع'] } },
+      { name: 'breach_penalty', label: 'تعويض الطرف المخالف (النكول)', type: 'money', showIf: { contract_type: ['بيع'] } },
+      { name: 'lawyer_name', label: 'المحامي (لتوكيل نقل الملكية)', type: 'text', showIf: { contract_type: ['بيع'] } },
+      { name: 'lawyer_phone', label: 'هاتف المحامي', type: 'text', showIf: { contract_type: ['بيع'] } },
       { name: 'contract_value', label: 'قيمة العقد', type: 'money', showIf: { contract_type: ['أخرى'] } },
       { name: 'discount_id', label: 'الخصم', type: 'ref', ref: 'discounts' },
       { name: 'deposit', label: 'التأمينات', type: 'money', showIf: { contract_type: ['إيجار', 'استثمار'] } },

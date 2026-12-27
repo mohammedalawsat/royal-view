@@ -226,3 +226,22 @@ html[dir="ltr"] .media-item .del { left: auto; right: 6px; }
   html[dir="ltr"] .table-wrap td { text-align: right; }
   html[dir="ltr"] .table-wrap td::before { text-align: left; }
 }
+.media-item > a { display: block; width: 100%; height: 100%; }
+.media-item .pdf-tile { background: #fff; color: #333; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 40px; text-decoration: none; }
+.media-item .pdf-tile span { font-size: 12px; padding: 0 8px; text-align: center; word-break: break-all; }
+/* فورما العقد */
+.cform { font-size: 14.5px; }
+.cform .cf-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 3px double #0f5c4d; padding-bottom: 10px; margin-bottom: 10px; }
+.cform .cf-title { font-size: 26px; font-weight: 800; color: #0f5c4d; }
+.cform .cf-co { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-top: 4px; }
+.cform .cf-logo { width: 44px; height: 44px; }
+.cform .cf-meta { border-collapse: collapse; min-width: 220px; }
+.cform .cf-meta th, .cform .cf-meta td { border: 1px dotted #888; padding: 3px 10px; text-align: right; font-size: 13.5px; }
+.cform .cf-meta th { background: #eef4f2; width: 80px; }
+.cform .cf-row { display: flex; gap: 8px; border-bottom: 1px dotted #888; padding: 3px 0; }
+.cform .cf-row b { white-space: nowrap; min-width: 170px; }
+.cform .cf-sep { height: 8px; }
+.cform .cf-clause { display: flex; gap: 8px; margin-bottom: 5px; text-align: justify; }
+.cform .cf-clause b { white-space: nowrap; color: #0f5c4d; }
+.cform .cf-signs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 30px; text-align: center; }
+.cform .cf-box { border: 1px dotted #888; padding: 4px; margin-bottom: 40px; font-weight: 700; background: #f6f8f7; }

@@ -612,3 +612,15 @@ by Mallooki	by Mallooki	by Mallooki
 إضافة عرض	Add offer	زیادکردنی ئۆفەر
 + إضافة عرض	+ Add offer	+ زیادکردنی ئۆفەر
 تعديل عرض	Edit offer	دەستکاری ئۆفەر
+رمز العقار (تلقائي)	Property code (auto)	کۆدی موڵک (خۆکار)
+رقم العقد (تلقائي)	Contract no. (auto)	ژمارەی گرێبەست (خۆکار)
+طريقة دفع المبلغ المتبقي	Remaining amount payment method	شێوازی پارەدانی بڕی ماوە
+غرامة تأخير التسليم عن كل يوم	Late delivery penalty per day	سزای دواکەوتنی ڕادەستکردن بۆ هەر ڕۆژێک
+تعويض الطرف المخالف (النكول)	Breach compensation	قەرەبووی لایەنی سەرپێچیکار
+المحامي (لتوكيل نقل الملكية)	Lawyer (for ownership transfer)	پارێزەر (بۆ گواستنەوەی خاوەندارێتی)
+هاتف المحامي	Lawyer phone	تەلەفۆنی پارێزەر
+المرفقات (صورة الهوية، الإقامة، أو أي PDF)	Attachments (ID, residence card, or any PDF)	هاوپێچەکان (وێنەی ناسنامە، مۆڵەتی نیشتەجێبوون، یان هەر PDF)
+احفظ أولاً ثم تقدر تضيف المرفقات.	Save first, then you can add attachments.	سەرەتا پاشەکەوت بکە، پاشان دەتوانیت هاوپێچ زیاد بکەیت.
+اختر ملف أولاً	Choose a file first	سەرەتا فایلێک هەڵبژێرە
+الفرع (يطلع بالعقد)	Branch (shown on contract)	لق (لە گرێبەست دەردەکەوێت)
+كاش	Cash	نەقد

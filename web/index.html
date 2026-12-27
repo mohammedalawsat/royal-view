@@ -236,6 +236,25 @@ html[dir="ltr"] .media-item .del { left: auto; right: 6px; }
   html[dir="ltr"] .table-wrap td { text-align: right; }
   html[dir="ltr"] .table-wrap td::before { text-align: left; }
 }
+.media-item > a { display: block; width: 100%; height: 100%; }
+.media-item .pdf-tile { background: #fff; color: #333; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 40px; text-decoration: none; }
+.media-item .pdf-tile span { font-size: 12px; padding: 0 8px; text-align: center; word-break: break-all; }
+/* فورما العقد */
+.cform { font-size: 14.5px; }
+.cform .cf-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 3px double #0f5c4d; padding-bottom: 10px; margin-bottom: 10px; }
+.cform .cf-title { font-size: 26px; font-weight: 800; color: #0f5c4d; }
+.cform .cf-co { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-top: 4px; }
+.cform .cf-logo { width: 44px; height: 44px; }
+.cform .cf-meta { border-collapse: collapse; min-width: 220px; }
+.cform .cf-meta th, .cform .cf-meta td { border: 1px dotted #888; padding: 3px 10px; text-align: right; font-size: 13.5px; }
+.cform .cf-meta th { background: #eef4f2; width: 80px; }
+.cform .cf-row { display: flex; gap: 8px; border-bottom: 1px dotted #888; padding: 3px 0; }
+.cform .cf-row b { white-space: nowrap; min-width: 170px; }
+.cform .cf-sep { height: 8px; }
+.cform .cf-clause { display: flex; gap: 8px; margin-bottom: 5px; text-align: justify; }
+.cform .cf-clause b { white-space: nowrap; color: #0f5c4d; }
+.cform .cf-signs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 30px; text-align: center; }
+.cform .cf-box { border: 1px dotted #888; padding: 4px; margin-bottom: 40px; font-weight: 700; background: #f6f8f7; }
 
 body{font-family:'Tajawal','Segoe UI',Tahoma,Arial,sans-serif}
 .sync-state{font-size:12px;color:#1e8e4e;background:#e9f6ef;border-radius:20px;padding:3px 10px;white-space:nowrap}
@@ -371,6 +390,7 @@ const modules = {
   owners: {
     label: 'الملاك',
     single: 'مالك',
+    attachments: true,
     icon: '👤',
     display: 'name',
     fields: [
@@ -387,6 +407,7 @@ const modules = {
   clients: {
     label: 'العملاء (الطرف الثاني)',
     single: 'عميل',
+    attachments: true,
     icon: '🧑‍🤝‍🧑',
     display: 'name',
     fields: [
@@ -409,7 +430,7 @@ const modules = {
     icon: '🏢',
     display: 'title',
     fields: [
-      { name: 'code', label: 'رمز العقار', type: 'text', list: true },
+      { name: 'code', label: 'رمز العقار (تلقائي)', type: 'text', list: true },
       { name: 'title', label: 'اسم / وصف مختصر', type: 'text', required: true, list: true },
       { name: 'property_type', label: 'نوع العقار', type: 'select', listKey: 'property_types', options: PROPERTY_TYPES, default: 'شقة', list: true },
       { name: 'purpose', label: 'الغرض', type: 'select', options: PURPOSES, default: 'إيجار', list: true },
@@ -430,8 +451,6 @@ const modules = {
       { name: 'bathrooms', label: 'عدد الحمامات', type: 'number' },
       { name: 'facade', label: 'الواجهة', type: 'select', options: ['غير محدد', 'شمال', 'جنوب', 'شرق', 'غرب', 'زاوية'], default: 'غير محدد' },
       { name: 'street_width', label: 'عرض الشارع (م)', type: 'number', showIf: { property_type: ['بيت', 'فيلا', 'عمارة', 'أرض', 'مخزن'] } },
-      { name: 'building_age', label: 'عمر البناء (سنوات)', type: 'number' },
-      { name: 'deed_type', label: 'نوع السند', type: 'select', options: ['طابو صرف', 'زراعي', 'مساطحة', 'حجة', 'عقد استثمار', 'غير محدد'], default: 'طابو صرف' },
       { name: 'parking', label: 'موقف سيارة', type: 'select', options: ['لا', 'نعم'], default: 'لا' },
       { name: 'services', label: 'الخدمات (ماء، كهرباء وطنية، مولدة، مصعد، حراسة...)', type: 'text' },
       { name: 'furnished', label: 'مؤثث', type: 'select', options: ['لا', 'نعم', 'جزئي'], default: 'لا' },
@@ -491,7 +510,7 @@ const modules = {
     fields: [
       // نوع العقد يحدد الحقول اللي تطلع (showIf)
       { name: 'contract_type', label: 'نوع العقد', type: 'select', options: ['إيجار', 'بيع', 'استثمار', 'أخرى'], default: 'إيجار', required: true, list: true },
-      { name: 'contract_no', label: 'رقم العقد', type: 'text', required: true, list: true },
+      { name: 'contract_no', label: 'رقم العقد (تلقائي)', type: 'text', list: true },
       { name: 'subject', label: 'موضوع العقد', type: 'text', required: true, showIf: { contract_type: ['أخرى'] } },
       { name: 'property_id', label: 'العقار', type: 'ref', ref: 'properties', required: true, list: true },
       { name: 'owner_id', label: 'الطرف الأول (المالك)', type: 'ref', ref: 'owners', list: true },
@@ -505,6 +524,11 @@ const modules = {
       { name: 'sale_price', label: 'سعر البيع', type: 'money', required: true, showIf: { contract_type: ['بيع'] } },
       { name: 'down_payment', label: 'المقدمة المدفوعة عند التوقيع', type: 'money', showIf: { contract_type: ['بيع'] } },
       { name: 'handover_date', label: 'تاريخ تسليم العقار', type: 'date', showIf: { contract_type: ['بيع'] } },
+      { name: 'remaining_method', label: 'طريقة دفع المبلغ المتبقي', type: 'text', default: 'كاش', showIf: { contract_type: ['بيع'] } },
+      { name: 'delay_penalty', label: 'غرامة تأخير التسليم عن كل يوم', type: 'money', showIf: { contract_type: ['بيع'] } },
+      { name: 'breach_penalty', label: 'تعويض الطرف المخالف (النكول)', type: 'money', showIf: { contract_type: ['بيع'] } },
+      { name: 'lawyer_name', label: 'المحامي (لتوكيل نقل الملكية)', type: 'text', showIf: { contract_type: ['بيع'] } },
+      { name: 'lawyer_phone', label: 'هاتف المحامي', type: 'text', showIf: { contract_type: ['بيع'] } },
       { name: 'contract_value', label: 'قيمة العقد', type: 'money', showIf: { contract_type: ['أخرى'] } },
       { name: 'discount_id', label: 'الخصم', type: 'ref', ref: 'discounts' },
       { name: 'deposit', label: 'التأمينات', type: 'money', showIf: { contract_type: ['إيجار', 'استثمار'] } },
@@ -951,6 +975,9 @@ async function openForm(mod, id, onSaved) {
     ${m.media ? `<div class="section-title">🎬 الصور والفيديو للزبون</div>
       ${id ? `${readonly ? '' : `<input type="file" id="mediaFiles" multiple accept="image/*,video/*"> <button class="btn sm" id="uploadBtn" type="button">رفع</button> <span class="muted" id="upMsg"></span>`}
       <div class="media-grid" id="mediaGrid"></div>` : '<div class="muted">احفظ العقار أولاً ثم تقدر ترفع الصور والفيديو.</div>'}` : ''}
+    ${m.attachments ? `<div class="section-title">📎 المرفقات (صورة الهوية، الإقامة، أو أي PDF)</div>
+      ${id ? `${readonly ? '' : `<input type="file" id="mediaFiles" multiple accept="image/*,application/pdf"> <button class="btn sm" id="uploadBtn" type="button">رفع</button> <span class="muted" id="upMsg"></span>`}
+      <div class="media-grid" id="mediaGrid"></div>` : '<div class="muted">احفظ أولاً ثم تقدر تضيف المرفقات.</div>'}` : ''}
     <div class="error-msg" id="formErr"></div>`;
   const shareBtns = mod === 'properties' && id ? `<button class="btn" type="button" id="shareBtn">🔗 رابط للزبون / مشاركة</button>${rec.facebook_url ? `<a class="btn fb" href="${esc(rec.facebook_url)}" target="_blank" rel="noopener">بوست الفيسبوك ↗</a>` : ''}` : '';
   const DOC_LABELS = { contract: '📄 طباعة العقد', invoice: '🧾 فاتورة', receipt: '🖨️ طباعة الوصل', voucher: '🖨️ طباعة السند' };
@@ -960,7 +987,7 @@ async function openForm(mod, id, onSaved) {
   const form = $('#recForm', md.el);
 
   if (locField) setupPicker(md.el, form, locField, readonly);
-  if (m.media && id) setupMedia(md.el, mod, id, readonly);
+  if ((m.media || m.attachments) && id) setupMedia(md.el, mod, id, readonly);
   if ($('#shareBtn', md.el)) $('#shareBtn', md.el).onclick = () => shareDialog(id);
   autoFill(mod, form);
   setupCurrency(form);
@@ -986,7 +1013,7 @@ async function openForm(mod, id, onSaved) {
         const r = await api(`/api/data/${mod}`, { method: 'POST', body: data });
         toast('تمت الإضافة');
         md.close();
-        if (m.media) openForm(mod, r.id, onSaved); // افتحه مباشرة حتى يرفع الصور والفيديو
+        if (m.media || m.attachments) openForm(mod, r.id, onSaved); // افتحه مباشرة حتى يرفع الصور والفيديو
       }
       S.lookups = {};
       onSaved && onSaved();
@@ -1154,7 +1181,9 @@ async function setupMedia(root, mod, id, readonly) {
   const grid = $('#mediaGrid', root);
   const load = async () => {
     const list = await api(`/api/media/${mod}/${id}`);
-    grid.innerHTML = list.length ? list.map((m) => `<div class="media-item">${m.kind === 'video'
+    grid.innerHTML = list.length ? list.map((m) => `<div class="media-item">${m.kind === 'pdf'
+      ? `<a class="pdf-tile" href="/uploads/${esc(m.filename)}" target="_blank" rel="noopener">📄<span>${esc(m.original_name || 'PDF')}</span></a>`
+      : m.kind === 'video'
       ? `<video src="/uploads/${esc(m.filename)}" controls preload="metadata"></video>`
       : `<a href="/uploads/${esc(m.filename)}" target="_blank"><img src="/uploads/${esc(m.filename)}" alt=""></a>`}
       ${readonly ? '' : `<button class="del" data-mid="${m.id}">حذف</button>`}</div>`).join('') : '<div class="muted">لا توجد صور أو فيديو بعد</div>';
@@ -1245,6 +1274,7 @@ async function renderSettings(c, tab = 'general') {
       ${f('map_center', 'مركز الخريطة الافتراضي (خط العرض,خط الطول)', 'dir="ltr"')}
       ${f('usd_rate', 'سعر الدولار الافتراضي (إذا ماكو سعر مسجل بأسعار الصرف)', 'type="number"')}
       ${f('contract_city', 'مدينة تحرير العقود')}
+      ${f('company_branch', 'الفرع (يطلع بالعقد)')}
       <div class="wide">${f('google_maps_key', 'مفتاح خرائط كوكل (Google Maps API Key)', 'dir="ltr"')}<div class="muted" style="font-size:12px;margin-top:4px">حتى تشتغل خريطة كوكل الحقيقية بالبرنامج: من console.cloud.google.com سوّ مشروع، فعّل Maps JavaScript API و Places API و Geocoding API، وانسخ المفتاح هنا. بدون مفتاح تشتغل خريطة OpenStreetMap.</div></div>
       </form>${edit ? '<div style="margin-top:14px"><button class="btn primary" id="ssave">حفظ</button></div>' : ''}</div>`;
     if (edit) $('#ssave').onclick = async () => {
@@ -1561,78 +1591,95 @@ function docHeader(no, date) {
 const convLine = (v, cur, rate) => cur === 'دولار' ? `<div class="muted" style="font-size:13px">سعر الصرف: 1$ = ${fmt(rate || S.rate)} د.ع — ما يعادل ${money(toIQD(v, cur, rate))}</div>` : '';
 
 const partyBox = (label, x) => `<div class="box"><b>${label}:</b> ${esc(x.name || '')}${x.national_id ? ` — رقم الهوية: ${esc(x.national_id)}` : ''}${x.job ? ` — المهنة: ${esc(x.job)}` : ''}${x.address ? ` — العنوان: ${esc(x.address)}` : ''}${x.phone ? ` — الهاتف: ${esc(x.phone)}` : ''}</div>`;
-const propBox = (label, p) => `<div class="box"><b>${label}:</b> ${esc(p.property_type || '')} ${esc(p.title || '')} ${p.code ? `(رمز ${esc(p.code)})` : ''} — ${esc([p.city, p.district, p.address].filter(Boolean).join(' - '))}${p.landmark ? ` — قرب ${esc(p.landmark)}` : ''}${p.building_no ? ` — عمارة ${esc(p.building_no)}` : ''}${p.unit_no ? ` — شقة ${esc(p.unit_no)}` : ''}${p.area_m2 ? ` — المساحة ${esc(p.area_m2)} م²` : ''}${p.rooms ? ` — ${esc(p.rooms)} غرف` : ''}${p.floor ? ` — الطابق ${esc(p.floor)}` : ''}${p.deed_type && p.deed_type !== 'غير محدد' ? ` — السند: ${esc(p.deed_type)}` : ''}</div>`;
-function otherContractDoc(c, p, o, cl, disc, extra, type) {
-  const cur = c.currency; let n = 0;
-  const sale = type === 'بيع';
-  const title = sale ? 'عقد بيع' : (c.subject ? `عقد ${c.subject}` : 'عقد');
-  const rate = cur === 'دولار' ? ` (سعر الصرف عند التحرير: 1$ = ${fmt(c.exchange_rate || S.rate)} د.ع)` : '';
-  const items = sale ? [
-    `باع الطرف الأول إلى الطرف الثاني العقار الموصوف أعلاه بكامل حدوده وحقوقه، وقبل الطرف الثاني الشراء بعد المعاينة النافية للجهالة.`,
-    `الثمن المتفق عليه <b>${amountText(c.sale_price, cur)}</b> (${amountWords(c.sale_price, cur)}).${rate}`,
-    c.down_payment ? `دفع الطرف الثاني عند توقيع هذا العقد مبلغ <b>${amountText(c.down_payment, cur)}</b> (${amountWords(c.down_payment, cur)})، والمتبقي <b>${amountText((c.sale_price || 0) - (c.down_payment || 0), cur)}</b> يُدفع عند إكمال إجراءات نقل الملكية في دائرة التسجيل العقاري.` : '',
-    disc ? `يُطبق على العقد خصم: ${esc(disc.name)} (${esc(disc.value)}${disc.discount_type === 'نسبة مئوية' ? '%' : ''}).` : '',
-    c.handover_date ? `يلتزم الطرف الأول بتسليم العقار خالياً من الشواغل بتاريخ <b>${esc(c.handover_date)}</b>.` : `يلتزم الطرف الأول بتسليم العقار خالياً من الشواغل عند إكمال تسديد الثمن.`,
-    `يقر الطرف الأول بأن العقار خالٍ من الرهون والحجوزات والديون، وأي التزام سابق على تاريخ هذا العقد يتحمله الطرف الأول.`,
-    `رسوم ونفقات نقل الملكية في دائرة التسجيل العقاري حسب ما يتفق عليه الطرفان أو وفق القانون.`,
-    `في حال نكول أحد الطرفين عن تنفيذ هذا العقد يتحمل الطرف الناكل ما يترتب على ذلك وفق القانون.`,
-  ] : [
-    c.subject ? `موضوع هذا العقد: <b>${esc(c.subject)}</b>.` : '',
-    c.contract_value ? `قيمة العقد <b>${amountText(c.contract_value, cur)}</b> (${amountWords(c.contract_value, cur)}).${rate}` : '',
-    c.end_date_other ? `مدة العقد من <b>${esc(c.start_date || '')}</b> ولغاية <b>${esc(c.end_date_other)}</b>.` : '',
-    disc ? `يُطبق على العقد خصم: ${esc(disc.name)}.` : '',
+const propBox = (label, p) => `<div class="box"><b>${label}:</b> ${esc(p.property_type || '')} ${esc(p.title || '')} ${p.code ? `(رمز ${esc(p.code)})` : ''} — ${esc([p.city, p.district, p.address].filter(Boolean).join(' - '))}${p.landmark ? ` — قرب ${esc(p.landmark)}` : ''}${p.building_no ? ` — عمارة ${esc(p.building_no)}` : ''}${p.unit_no ? ` — شقة ${esc(p.unit_no)}` : ''}${p.area_m2 ? ` — المساحة ${esc(p.area_m2)} م²` : ''}${p.rooms ? ` — ${esc(p.rooms)} غرف` : ''}${p.floor ? ` — الطابق ${esc(p.floor)}` : ''}</div>`;
+function contractForm(c, p, o, cl, disc, place) {
+  const cur = c.currency; const type = c.contract_type || 'إيجار';
+  const sale = type === 'بيع'; const rent = type === 'إيجار' || type === 'استثمار';
+  const A = (v) => v ? `(${amountText(v, cur)}) (${amountWords(v, cur)})` : '';
+  const P1 = sale ? 'الطرف الأول (البائع)' : rent ? 'الطرف الأول (المؤجر)' : 'الطرف الأول';
+  const P2 = sale ? 'الطرف الثاني (المشتري)' : rent ? 'الطرف الثاني (المستأجر)' : 'الطرف الثاني';
+  const n1 = esc(o.name || '—'); const n2 = esc(cl.name || '—');
+  const city = esc(S.settings.contract_city || 'بغداد');
+  const company = esc(S.settings.company_name || 'المكتب');
+  const rate = cur === 'دولار' ? ` علماً أن سعر الصرف عند التحرير 1$ = ${fmt(c.exchange_rate || S.rate)} د.ع.` : '';
+  const title = sale ? 'عقد البيع والشراء' : type === 'إيجار' ? 'عقد إيجار' : type === 'استثمار' ? 'عقد استثمار' : `عقد ${c.subject || ''}`.trim();
+  const unitNo = [p.building_no, p.unit_no].filter(Boolean).join('-') || p.code || '';
+  const project = [place.name, p.district, p.address].filter(Boolean).join(' / ');
+  const fields = [
+    [P1, n1 + (o.national_id ? ` — هوية: ${esc(o.national_id)}` : '') + (o.phone ? ` — ${esc(o.phone)}` : '')],
+    [P2, n2 + (cl.national_id ? ` — هوية: ${esc(cl.national_id)}` : '') + (cl.phone ? ` — ${esc(cl.phone)}` : '')],
+    ['نوع الملك', esc(p.property_type || '')],
+    ['المشروع / المحلة', esc(project || p.city || '')],
+    ['رقم العقار', esc(unitNo)],
+    ['المساحة', p.area_m2 ? `${esc(p.area_m2)} م²` : ''],
+    ['العنوان', esc([p.city, p.district].filter(Boolean).join(' - ') + (p.landmark ? ` — قرب ${p.landmark}` : ''))],
   ];
-  if (c.commission) items.push(`عمولة المكتب: ${amountText(c.commission, cur)}.`);
-  items.push(...extra.map(esc));
-  items.push(`حُرر هذا العقد من ثلاث نسخ، بيد كل طرف نسخة للعمل بموجبها، ونسخة تحفظ لدى ${esc(S.settings.company_name || 'المكتب')}.`);
-  const L1 = sale ? 'الطرف الأول (البائع)' : 'الطرف الأول'; const L2 = sale ? 'الطرف الثاني (المشتري)' : 'الطرف الثاني';
-  return { no: c.contract_no, title: `${title} ${c.contract_no}`, html: `<div class="doc-page">${docHeader(c.contract_no, c.start_date)}
-    <div class="doc-title">${esc(title)}<small>${esc(p.property_type || 'عقار')}${p.title ? ' — ' + esc(p.title) : ''}</small></div>
-    <p>إنه في يوم ${esc(c.start_date || '')} تم الاتفاق في ${esc(S.settings.contract_city || '')} بين كل من:</p>
-    ${partyBox(L1, o)}${partyBox(L2, cl)}${propBox(sale ? 'العقار المبيع' : 'العقار', p)}
-    <p><b>واتفق الطرفان وهما بكامل الأهلية المعتبرة شرعاً وقانوناً على ما يلي:</b></p>
-    <ol>${items.filter(Boolean).map((x) => `<li><b>${++n}.</b> ${x}</li>`).join('')}</ol>
-    <div class="doc-sign"><div>${L1}<br>${esc(o.name || '')}</div><div>${L2}<br>${esc(cl.name || '')}</div><div>المكتب / الشاهد<br>${esc(S.settings.company_name || '')}</div></div>
-    <div class="doc-foot">${esc(S.settings.company_name || '')} — ${esc(S.settings.company_phone || '')}</div></div>` };
+  if (cl.guarantor) fields.push(['الكفيل', esc(cl.guarantor) + (cl.guarantor_phone ? ` — ${esc(cl.guarantor_phone)}` : '')]);
+  let K = [];
+  if (sale) {
+    const rem = (Number(c.sale_price) || 0) - (Number(c.down_payment) || 0);
+    K = [
+      `يبيع الطرف الأول (${n1}) العقار الموصوف أعلاه إلى الطرف الثاني (${n2}) بثمن إجمالي قدره ${A(c.sale_price)} وفق الشروط الواردة في هذا العقد.${rate}`,
+      `يقر الطرف الثاني (${n2}) بقبوله شراء العقار المذكور من الطرف الأول بالثمن المحدد في البند الأول، وبأنه عاين العقار معاينة نافية للجهالة.`,
+      c.down_payment ? `دفع الطرف الثاني إلى الطرف الأول عند توقيع هذا العقد مقدمة قدرها ${A(c.down_payment)}.` : '',
+      rem > 0 ? `يُدفع المبلغ المتبقي وقدره ${A(rem)} من الطرف الثاني إلى الطرف الأول بالطريقة التالية: ${esc(c.remaining_method || 'كاش')}.` : '',
+      `يلتزم الطرف الأول بتسليم العقار المباع إلى الطرف الثاني${c.handover_date ? ` بتاريخ (${esc(c.handover_date)})` : ''} بعد استلام كامل مستحقاته، وإذا كان العقار قيد الإنشاء فيكون التسليم وفق موعد تسليم الجهة المنفذة.`,
+      c.delay_penalty ? `إذا تأخر الطرف الأول عن تسليم العقار في الموعد المحدد يدفع للطرف الثاني غرامة تأخير قدرها ${A(c.delay_penalty)} عن كل يوم تأخير.` : '',
+      `يتحمل الطرف الأول تسديد جميع الديون والأجور المترتبة على العقار من كهرباء وماء وخدمات لغاية تاريخ تسليمه إلى الطرف الثاني.`,
+      c.breach_penalty ? `إذا تراجع أي من الطرفين عن هذا العقد أو أخل بأي من بنوده يلتزم الطرف المخالف بدفع تعويض قدره ${A(c.breach_penalty)} إلى الطرف المتضرر، دون الحاجة إلى إنذار أو مراجعة المحكمة، ويتحمل كذلك عمولة ${company} عن الطرفين.` : '',
+      `رسوم ونفقات البيع ونقل الملكية والإفراز والتوحيد والتصحيح وضريبة العقار على الطرف الأول، ورسوم الكشف والتسجيل على الطرف الثاني، وفق القانون. وإذا لم يكن للعقار سند تسجيل دائم يتحمل كل طرف ما يخصه من نفقات نقل الملكية.`,
+      `يلتزم الطرف الأول بعد توقيع هذا العقد بإصدار وكالة رسمية${c.lawyer_name ? ` للمحامي (${esc(c.lawyer_name)})${c.lawyer_phone ? ` رقم هاتفه (${esc(c.lawyer_phone)})` : ''}` : ''} لنقل وتسجيل العقار باسم الطرف الثاني في دائرة التسجيل العقاري.`,
+      c.commission ? `يلتزم الطرفان بدفع عمولة ${company} عن هذا البيع وقدرها ${A(c.commission)}.` : `يلتزم الطرفان بدفع عمولة ${company} عن هذا البيع حسب الاتفاق.`,
+    ];
+  } else if (rent) {
+    K = [
+      `أجّر الطرف الأول (${n1}) إلى الطرف الثاني (${n2}) العقار الموصوف أعلاه لغرض (${esc(c.purpose_of_use || 'السكن')}) ولا يجوز استعماله لغير هذا الغرض.`,
+      `مدة العقد من (${esc(c.start_date || '')}) ولغاية (${esc(c.end_date || '')}).`,
+      `بدل ${type === 'استثمار' ? 'الاستثمار' : 'الإيجار'} ${A(c.rent_amount)} يُدفع (${esc(c.payment_cycle || 'شهري')}) مقدماً.${rate}`,
+      disc ? `يُطبق على العقد خصم: ${esc(disc.name)} (${esc(disc.value)}${disc.discount_type === 'نسبة مئوية' ? '%' : ''}).` : '',
+      c.deposit ? `دفع الطرف الثاني تأمينات قدرها ${A(c.deposit)} تُعاد له عند انتهاء العقد بعد التأكد من سلامة العقار وتسديد جميع الأجور والفواتير.` : '',
+      `يلتزم الطرف الثاني بالمحافظة على العقار واستعماله استعمال الشخص المعتاد، ولا يجوز له إجراء أي تغيير أو إضافة إلا بموافقة خطية من الطرف الأول.`,
+      `لا يحق للطرف الثاني تأجير العقار أو جزء منه إلى الغير أو التنازل عنه دون موافقة خطية من الطرف الأول.`,
+      `أجور الماء والكهرباء والمولدة والنظافة والخدمات طيلة مدة العقد على الطرف الثاني.`,
+      `الصيانة البسيطة الناتجة عن الاستعمال على الطرف الثاني، والصيانة الأساسية للبناء على الطرف الأول.`,
+      `عند انتهاء مدة العقد يلتزم الطرف الثاني بتسليم العقار بالحالة التي استلمه بها، ما لم يتفق الطرفان على التجديد بعقد جديد.`,
+      `إذا تأخر الطرف الثاني عن دفع البدل في موعده يحق للطرف الأول المطالبة بفسخ العقد وفق القانون.`,
+      c.commission ? `عمولة ${company}: ${A(c.commission)}.` : '',
+    ];
+  } else {
+    K = [
+      c.subject ? `موضوع هذا العقد: (${esc(c.subject)}) ويخص العقار الموصوف أعلاه.` : '',
+      c.contract_value ? `قيمة العقد ${A(c.contract_value)}.${rate}` : '',
+      c.end_date_other ? `مدة العقد من (${esc(c.start_date || '')}) ولغاية (${esc(c.end_date_other)}).` : '',
+      c.commission ? `عمولة ${company}: ${A(c.commission)}.` : '',
+    ];
+  }
+  K.push(...String(c.notes || '').split('\n').map((x) => x.trim()).filter(Boolean).map(esc));
+  K.push(`في حال نشوء أي خلاف بشأن هذا العقد يُحل ودياً بين الطرفين، وإذا تعذر ذلك تختص محاكم ${city} بالنظر فيه ويطبق عليه القانون العراقي.`);
+  K = K.filter(Boolean);
+  K.push(`يتكون هذا العقد من (${K.length + 1}) بنداً، وحُرر بنسختين أصليتين متطابقتين، بيد كل طرف نسخة للعمل بموجبها، وتحفظ صورة منه لدى ${company}.`);
+  const organizer = esc(refLabel('users', c.agent_id) || (S.user && (S.user.full_name || S.user.username)) || '');
+  const head = `<div class="cf-head">
+      <div><div class="cf-title">${esc(title)}</div><div class="cf-co"><img class="cf-logo" src="${window.LOGO_URL || '/logo.svg'}" alt=""><span>${company}</span></div></div>
+      <table class="cf-meta"><tr><th>الفرع</th><td>${esc(S.settings.company_branch || S.settings.company_address || S.settings.contract_city || '')}</td></tr>
+        <tr><th>رقم العقد</th><td dir="ltr">${esc(c.contract_no || '')}</td></tr><tr><th>التاريخ</th><td>${esc(c.start_date || '')}</td></tr></table></div>`;
+  return { no: c.contract_no, title: `${title} ${c.contract_no || ''}`.trim(), html: `<div class="doc-page cform">${head}
+    <div class="cf-fields">${fields.map(([l, v]) => `<div class="cf-row"><b>${l}:</b><span>${v || ''}</span></div>`).join('')}</div>
+    <div class="cf-sep"></div>
+    <p><b>اتفق الطرفان وهما بكامل الأهلية المعتبرة شرعاً وقانوناً على البنود التالية:</b></p>
+    <div class="cf-clauses">${K.map((x, i) => `<div class="cf-clause"><b>البند ${i + 1}:</b><div>${x}</div></div>`).join('')}</div>
+    <div class="cf-signs"><div><div class="cf-box">${P1.replace(/ \(.*\)/, '')}</div><b>${n1}</b></div>
+      <div><div class="cf-box">منظم العقد</div><b>${organizer}</b><div dir="ltr">${esc(S.settings.company_phone || '')}</div></div>
+      <div><div class="cf-box">${P2.replace(/ \(.*\)/, '')}</div><b>${n2}</b></div></div>
+    <div class="doc-foot">${company} — ${esc(S.settings.company_address || '')} — ${esc(S.settings.company_phone || '')}</div></div>` };
 }
 
 const DOC_BUILDERS = {
   async contract(id) {
     const c = await getRec('contracts', id);
     const [p, o, cl] = await Promise.all([getRec('properties', c.property_id), getRec('owners', c.owner_id), getRec('clients', c.client_id)]);
-    const disc = c.discount_id ? await getRec('discounts', c.discount_id) : null;
-    const cur = c.currency;
-    let n = 0;
-    const extra = String(c.notes || '').split('\n').map((x) => x.trim()).filter(Boolean);
-    const type = c.contract_type || 'إيجار';
-    if (type === 'بيع' || type === 'أخرى') return otherContractDoc(c, p, o, cl, disc, extra, type);
-    return { no: c.contract_no, title: `عقد ${type} ${c.contract_no}`, html: `<div class="doc-page">${docHeader(c.contract_no, c.start_date)}
-      <div class="doc-title">عقد ${type}<small>${esc(p.property_type || 'عقار')} — لغرض ${esc(c.purpose_of_use || 'السكن')}</small></div>
-      <p>إنه في يوم ${esc(c.start_date || '')} تم الاتفاق في ${esc(S.settings.contract_city || '')} بين كل من:</p>
-      <div class="box"><b>الطرف الأول (المؤجر):</b> ${esc(o.name || '')}${o.national_id ? ` — رقم الهوية: ${esc(o.national_id)}` : ''}${o.address ? ` — العنوان: ${esc(o.address)}` : ''}${o.phone ? ` — الهاتف: ${esc(o.phone)}` : ''}</div>
-      <div class="box"><b>الطرف الثاني (المستأجر):</b> ${esc(cl.name || '')}${cl.national_id ? ` — رقم الهوية: ${esc(cl.national_id)}` : ''}${cl.job ? ` — المهنة: ${esc(cl.job)}` : ''}${cl.address ? ` — العنوان: ${esc(cl.address)}` : ''}${cl.phone ? ` — الهاتف: ${esc(cl.phone)}` : ''}
-        ${cl.guarantor ? `<br><b>الكفيل:</b> ${esc(cl.guarantor)}${cl.guarantor_phone ? ` — الهاتف: ${esc(cl.guarantor_phone)}` : ''}` : ''}</div>
-      <div class="box"><b>المأجور:</b> ${esc(p.property_type || '')} ${p.code ? `(رمز ${esc(p.code)})` : ''} — ${esc([p.city, p.district, p.address].filter(Boolean).join(' - '))}${p.landmark ? ` — قرب ${esc(p.landmark)}` : ''}${p.building_no ? ` — عمارة ${esc(p.building_no)}` : ''}${p.unit_no ? ` — شقة ${esc(p.unit_no)}` : ''}
-        ${p.area_m2 ? ` — المساحة ${esc(p.area_m2)} م²` : ''}${p.rooms ? ` — ${esc(p.rooms)} غرف` : ''}${p.floor ? ` — الطابق ${esc(p.floor)}` : ''}${p.furnished && p.furnished !== 'لا' ? ` — مؤثث (${esc(p.furnished)})` : ''}</div>
-      <p><b>واتفق الطرفان وهما بكامل الأهلية المعتبرة شرعاً وقانوناً على ما يلي:</b></p>
-      <ol>
-        <li>أجّر الطرف الأول إلى الطرف الثاني المأجور الموصوف أعلاه لغرض <b>${esc(c.purpose_of_use || 'السكن')}</b> ولا يجوز استعماله لغير هذا الغرض.</li>
-        <li>مدة الإيجار من <b>${esc(c.start_date || '')}</b> ولغاية <b>${esc(c.end_date || '')}</b>.</li>
-        <li>بدل الإيجار <b>${amountText(c.rent_amount, cur)}</b> (${amountWords(c.rent_amount, cur)}) يُدفع <b>${esc(c.payment_cycle || 'شهرياً')}</b> مقدماً.${cur === 'دولار' ? ` (سعر الصرف عند التحرير: 1$ = ${fmt(c.exchange_rate || S.rate)} د.ع)` : ''}</li>
-        ${disc ? `<li>يُطبق على العقد خصم: ${esc(disc.name)} (${esc(disc.value)}${disc.discount_type === 'نسبة مئوية' ? '%' : ''}).</li>` : ''}
-        ${c.deposit ? `<li>دفع الطرف الثاني مبلغ <b>${amountText(c.deposit, cur)}</b> (${amountWords(c.deposit, cur)}) كتأمينات، تُعاد له عند انتهاء العقد بعد التأكد من سلامة المأجور وتسديد جميع الأجور والفواتير.</li>` : ''}
-        <li>يلتزم الطرف الثاني بالمحافظة على المأجور واستعماله استعمال الشخص المعتاد، ولا يجوز له إجراء أي تغيير أو إضافة إلا بموافقة خطية من الطرف الأول.</li>
-        <li>لا يحق للطرف الثاني تأجير المأجور أو جزء منه إلى الغير أو التنازل عنه دون موافقة خطية من الطرف الأول.</li>
-        <li>أجور الماء والكهرباء والمولدة والنظافة والخدمات طيلة مدة العقد على الطرف الثاني.</li>
-        <li>الصيانة البسيطة الناتجة عن الاستعمال على الطرف الثاني، والصيانة الأساسية للبناء على الطرف الأول.</li>
-        <li>عند انتهاء مدة العقد يلتزم الطرف الثاني بتسليم المأجور بالحالة التي استلمه بها، ما لم يتفق الطرفان على التجديد بعقد جديد.</li>
-        <li>في حال تأخر الطرف الثاني عن دفع بدل الإيجار في موعده يحق للطرف الأول المطالبة بفسخ العقد وفق القانون.</li>
-        ${c.commission ? `<li>عمولة المكتب: ${amountText(c.commission, cur)}.</li>` : ''}
-        ${extra.map((x) => `<li>${esc(x)}</li>`).join('')}
-        <li>حُرر هذا العقد من ثلاث نسخ، بيد كل طرف نسخة للعمل بموجبها، ونسخة تحفظ لدى ${esc(S.settings.company_name || 'المكتب')}.</li>
-      </ol>
-      <div class="doc-sign"><div>الطرف الأول (المؤجر)<br>${esc(o.name || '')}</div><div>الطرف الثاني (المستأجر)<br>${esc(cl.name || '')}</div>${cl.guarantor ? `<div>الكفيل<br>${esc(cl.guarantor)}</div>` : ''}<div>المكتب / الشاهد<br>${esc(S.settings.company_name || '')}</div></div>
-      <div class="doc-foot">${esc(S.settings.company_name || '')} — ${esc(S.settings.company_phone || '')}</div></div>`.replace(/<li>/g, () => `<li><b>${++n}.</b> `) };
+    const [disc, place] = await Promise.all([c.discount_id ? getRec('discounts', c.discount_id) : null, p.place_id ? getRec('places', p.place_id) : {}]);
+    return contractForm(c, p, o, cl, disc, place);
   },
 
   async invoice(id, mod) {
@@ -1753,7 +1800,8 @@ function wordBlob(html) {
     .box{border:1px solid #999;padding:6px 10px;margin:8px 0}ol{list-style:none;padding:0;margin:0}li{margin-bottom:4px}
     table.dt{width:100%;border-collapse:collapse}table.dt th,table.dt td{border:1px solid #999;padding:5px 8px;text-align:right}
     .doc-sign div{display:inline-block;width:30%;text-align:center;border-top:1px solid #333;margin:40px 1% 0;padding-top:6px}
-    .doc-foot{margin-top:24px;font-size:10pt;color:#666;text-align:center}`;
+    .doc-foot{margin-top:24px;font-size:10pt;color:#666;text-align:center}
+    .cf-title{font-size:20pt;font-weight:bold}.cf-meta{border-collapse:collapse}.cf-meta th,.cf-meta td{border:1px dotted #999;padding:3px 10px}.cf-row{border-bottom:1px dotted #999;padding:4px 0}.cf-clause{margin-bottom:6px}.cf-box{border:1px dotted #999;padding:3px}.cf-signs div{display:inline-block;width:30%;text-align:center;vertical-align:top;margin:30px 1% 0}.cf-logo{display:none}`;
   const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>doc</title><style>${css}</style></head><body dir="rtl" lang="ar">${body}</body></html>`;
   return new Blob(['\ufeff', doc], { type: 'application/msword' });
 }
@@ -2249,9 +2297,9 @@ function rateFor(date) {
 }
 const iq = (v, cur, rate) => (Number(v) || 0) * (cur === 'دولار' ? (Number(rate) || rateFor()) : 1);
 function autoNumber(mod, rec) {
-  const pfx = { payments: ['receipt_no', 'R-'], expenses: ['voucher_no', 'V-'] }[mod];
+  const pfx = { payments: ['receipt_no', 'R-', 6], expenses: ['voucher_no', 'V-', 6], properties: ['code', 'P-', 4], contracts: ['contract_no', 'C-', 4] }[mod];
   if (!pfx || rec[pfx[0]]) return;
-  rec[pfx[0]] = pfx[1] + String(Math.max(Number(DB.seq[mod]) || 0, ...DB.t[mod].map((r) => r.id)) + 1).padStart(6, '0');
+  rec[pfx[0]] = pfx[1] + String(Math.max(Number(DB.seq[mod]) || 0, ...DB.t[mod].map((r) => r.id)) + 1).padStart(pfx[2], '0');
 }
 function syncSalePaid(saleId) {
   if (!saleId) return;
@@ -2507,10 +2555,11 @@ async function handle(method, path, q, body) {
     if (!ASSETS) E(403, 'رفع الصور والفيديو متاح لصاحب البرنامج والمحررين فقط');
     let n = 0; const bad = [];
     for (const f of body.getAll('files')) {
-      if (!/^(image|video)\//.test(f.type)) continue;
+      const isPdf = f.type === 'application/pdf';
+      if (!/^(image|video)\//.test(f.type) && !(isPdf && SCH.modules[mod] && SCH.modules[mod].attachments)) continue;
       try {
-        const up = await ASSETS.upload(f);
-        DB.files.push({ id: nextId('files'), kind: 'media', mtype: f.type.startsWith('video') ? 'video' : 'image', asset: up.id, module: mod, record_id: rid, name: f.name, created_at: nowStamp() });
+        const up = await ASSETS.upload(f, { type: f.type });
+        DB.files.push({ id: nextId('files'), kind: 'media', mtype: isPdf ? 'pdf' : f.type.startsWith('video') ? 'video' : 'image', asset: up.id, module: mod, record_id: rid, name: f.name, created_at: nowStamp() });
         n++; save();
       } catch (e) { bad.push(f.name + (e.code === 'too_large' ? ' (أكبر من 32 ميغا)' : '')); }
     }
@@ -2527,11 +2576,11 @@ async function handle(method, path, q, body) {
       const qq = q.get('q');
       if (qq) { const tf = m.fields.filter((f) => ['text', 'textarea', 'select'].includes(f.type)); rows = rows.filter((r) => tf.some((f) => String(r[f.name] ?? '').includes(qq))); }
       for (const f of m.fields) { const v = q.get(f.name); if (v) rows = rows.filter((r) => String(r[f.name]) === v); }
-      const media = m.media ? DB.files.filter((x) => x.kind === 'media') : [];
+      const media = m.media || m.attachments ? DB.files.filter((x) => x.kind === 'media') : [];
       return rows.sort((a, b) => b.id - a.id).map((r) => ({ ...r,
         ...(mod === 'contracts' ? { days_left: r.end_date ? daysBetween(r.end_date, todayStr()) : null } : {}),
         ...(mod === 'sales' ? { remaining: (r.final_price || 0) - (r.paid_amount || 0) } : {}),
-        ...(m.media ? { media_count: media.filter((x) => x.module === mod && x.record_id === r.id).length } : {}) }));
+        ...(m.media || m.attachments ? { media_count: media.filter((x) => x.module === mod && x.record_id === r.id).length } : {}) }));
     }
     if (method === 'GET') { needP(u, mod, 'view'); const r = T.find((x) => x.id === id); if (!r) E(404, 'غير موجود'); return { ...r }; }
     if (method === 'POST') {
@@ -2638,13 +2687,13 @@ async function setupMedia(root, mod, id, readonly) {
   const load = async () => {
     let list = [];
     try { list = await api(`/api/media/${mod}/${id}`); } catch (e) { grid.innerHTML = `<div class="muted">${esc(e.message)}</div>`; return; }
-    grid.innerHTML = list.length ? list.map((m) => `<div class="media-item">${m.kind === 'video' ? `<video src="${m.url}" controls preload="metadata" playsinline></video>` : `<img src="${m.url}" alt="">`}
+    grid.innerHTML = list.length ? list.map((m) => `<div class="media-item">${m.kind === 'pdf' ? `<a class="pdf-tile" href="${m.url}" target="_blank" rel="noopener">📄<span>${esc(m.original_name || 'PDF')}</span></a>` : m.kind === 'video' ? `<video src="${m.url}" controls preload="metadata" playsinline></video>` : `<a href="${m.url}" target="_blank" rel="noopener"><img src="${m.url}" alt=""></a>`}
       ${readonly ? '' : `<button class="del" data-mid="${m.id}">حذف</button>`}</div>`).join('') : '<div class="muted">لا توجد صور أو فيديو بعد</div>';
     $$('[data-mid]', grid).forEach((b) => b.onclick = async () => { if (!(await confirmBox('حذف هذا الملف؟'))) return; await api('/api/media/' + b.dataset.mid, { method: 'DELETE' }); load(); });
   };
   if (!readonly) $('#uploadBtn', root).onclick = async () => {
     const files = $('#mediaFiles', root).files;
-    if (!files.length) return toast('اختر صور أو فيديو أولاً', true);
+    if (!files.length) return toast('اختر ملف أولاً', true);
     const fd = new FormData(); for (const f of files) fd.append('files', f);
     $('#upMsg', root).textContent = 'جاري الرفع...';
     try { const r = await api(`/api/media/${mod}/${id}`, { method: 'POST', body: fd }); $('#upMsg', root).textContent = `تم رفع ${r.count} ملف`; $('#mediaFiles', root).value = ''; load(); S.reload && S.reload(); }
@@ -2670,7 +2719,7 @@ async function shareDialog(id) {
       ${offers.map((o) => `<div style="margin-top:6px"><span class="badge warn">عرض: ${esc(o.title)} - ${money(o.price)}</span></div>`).join('')}
     </div>
     ${media.length ? `<div class="media-grid" style="margin-bottom:14px">${media.map((m) => `<div class="media-item">${m.kind === 'video' ? `<video src="${m.url}" controls playsinline></video>` : `<img src="${m.url}" alt="">`}</div>`).join('')}</div>` : '<p class="muted">ارفع صور أو فيديو للعقار من نافذة العقار حتى تطلع هنا للزبون.</p>'}
-    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">${spec('أقرب نقطة دالة', p.landmark)}${spec('المساحة', p.area_m2 ? p.area_m2 + ' م²' : '')}${spec('مساحة البناء', p.building_area ? p.building_area + ' م²' : '')}${spec('عدد الطوابق', p.floors_count)}${spec('الواجهة', p.facade !== 'غير محدد' ? p.facade : '')}${spec('نوع السند', p.deed_type !== 'غير محدد' ? p.deed_type : '')}${spec('عمر البناء', p.building_age ? p.building_age + ' سنة' : '')}${spec('موقف سيارة', p.parking)}${spec('الخدمات', p.services)}${spec('الغرف', p.rooms)}${spec('الحمامات', p.bathrooms)}${spec('الطابق', p.floor)}${spec('مؤثث', p.furnished)}</div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">${spec('أقرب نقطة دالة', p.landmark)}${spec('المساحة', p.area_m2 ? p.area_m2 + ' م²' : '')}${spec('مساحة البناء', p.building_area ? p.building_area + ' م²' : '')}${spec('عدد الطوابق', p.floors_count)}${spec('الواجهة', p.facade !== 'غير محدد' ? p.facade : '')}${spec('موقف سيارة', p.parking)}${spec('الخدمات', p.services)}${spec('الغرف', p.rooms)}${spec('الحمامات', p.bathrooms)}${spec('الطابق', p.floor)}${spec('مؤثث', p.furnished)}</div>
     ${p.description ? `<p style="white-space:pre-line">${esc(p.description)}</p>` : ''}
     ${ll ? `<div style="margin-top:10px">${iraqSvg([{ ll, r: 9, color: '#c0392b' }], false)}</div>` : ''}
     <div class="toolbar" style="margin-top:14px">

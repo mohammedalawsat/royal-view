@@ -214,9 +214,9 @@ function rateFor(date) {
 }
 const iq = (v, cur, rate) => (Number(v) || 0) * (cur === 'دولار' ? (Number(rate) || rateFor()) : 1);
 function autoNumber(mod, rec) {
-  const pfx = { payments: ['receipt_no', 'R-'], expenses: ['voucher_no', 'V-'] }[mod];
+  const pfx = { payments: ['receipt_no', 'R-', 6], expenses: ['voucher_no', 'V-', 6], properties: ['code', 'P-', 4], contracts: ['contract_no', 'C-', 4] }[mod];
   if (!pfx || rec[pfx[0]]) return;
-  rec[pfx[0]] = pfx[1] + String(Math.max(Number(DB.seq[mod]) || 0, ...DB.t[mod].map((r) => r.id)) + 1).padStart(6, '0');
+  rec[pfx[0]] = pfx[1] + String(Math.max(Number(DB.seq[mod]) || 0, ...DB.t[mod].map((r) => r.id)) + 1).padStart(pfx[2], '0');
 }
 function syncSalePaid(saleId) {
   if (!saleId) return;
@@ -472,10 +472,11 @@ async function handle(method, path, q, body) {
     if (!ASSETS) E(403, 'رفع الصور والفيديو متاح لصاحب البرنامج والمحررين فقط');
     let n = 0; const bad = [];
     for (const f of body.getAll('files')) {
-      if (!/^(image|video)\//.test(f.type)) continue;
+      const isPdf = f.type === 'application/pdf';
+      if (!/^(image|video)\//.test(f.type) && !(isPdf && SCH.modules[mod] && SCH.modules[mod].attachments)) continue;
       try {
-        const up = await ASSETS.upload(f);
-        DB.files.push({ id: nextId('files'), kind: 'media', mtype: f.type.startsWith('video') ? 'video' : 'image', asset: up.id, module: mod, record_id: rid, name: f.name, created_at: nowStamp() });
+        const up = await ASSETS.upload(f, { type: f.type });
+        DB.files.push({ id: nextId('files'), kind: 'media', mtype: isPdf ? 'pdf' : f.type.startsWith('video') ? 'video' : 'image', asset: up.id, module: mod, record_id: rid, name: f.name, created_at: nowStamp() });
         n++; save();
       } catch (e) { bad.push(f.name + (e.code === 'too_large' ? ' (أكبر من 32 ميغا)' : '')); }
     }
@@ -492,11 +493,11 @@ async function handle(method, path, q, body) {
       const qq = q.get('q');
       if (qq) { const tf = m.fields.filter((f) => ['text', 'textarea', 'select'].includes(f.type)); rows = rows.filter((r) => tf.some((f) => String(r[f.name] ?? '').includes(qq))); }
       for (const f of m.fields) { const v = q.get(f.name); if (v) rows = rows.filter((r) => String(r[f.name]) === v); }
-      const media = m.media ? DB.files.filter((x) => x.kind === 'media') : [];
+      const media = m.media || m.attachments ? DB.files.filter((x) => x.kind === 'media') : [];
       return rows.sort((a, b) => b.id - a.id).map((r) => ({ ...r,
         ...(mod === 'contracts' ? { days_left: r.end_date ? daysBetween(r.end_date, todayStr()) : null } : {}),
         ...(mod === 'sales' ? { remaining: (r.final_price || 0) - (r.paid_amount || 0) } : {}),
-        ...(m.media ? { media_count: media.filter((x) => x.module === mod && x.record_id === r.id).length } : {}) }));
+        ...(m.media || m.attachments ? { media_count: media.filter((x) => x.module === mod && x.record_id === r.id).length } : {}) }));
     }
     if (method === 'GET') { needP(u, mod, 'view'); const r = T.find((x) => x.id === id); if (!r) E(404, 'غير موجود'); return { ...r }; }
     if (method === 'POST') {
@@ -661,13 +662,13 @@ async function setupMedia(root, mod, id, readonly) {
   const load = async () => {
     let list = [];
     try { list = await api(`/api/media/${mod}/${id}`); } catch (e) { grid.innerHTML = `<div class="muted">${esc(e.message)}</div>`; return; }
-    grid.innerHTML = list.length ? list.map((m) => `<div class="media-item">${m.kind === 'video' ? `<video src="${m.url}" controls preload="metadata" playsinline></video>` : `<img src="${m.url}" alt="">`}
+    grid.innerHTML = list.length ? list.map((m) => `<div class="media-item">${m.kind === 'pdf' ? `<a class="pdf-tile" href="${m.url}" target="_blank" rel="noopener">📄<span>${esc(m.original_name || 'PDF')}</span></a>` : m.kind === 'video' ? `<video src="${m.url}" controls preload="metadata" playsinline></video>` : `<a href="${m.url}" target="_blank" rel="noopener"><img src="${m.url}" alt=""></a>`}
       ${readonly ? '' : `<button class="del" data-mid="${m.id}">حذف</button>`}</div>`).join('') : '<div class="muted">لا توجد صور أو فيديو بعد</div>';
     $$('[data-mid]', grid).forEach((b) => b.onclick = async () => { if (!(await confirmBox('حذف هذا الملف؟'))) return; await api('/api/media/' + b.dataset.mid, { method: 'DELETE' }); load(); });
   };
   if (!readonly) $('#uploadBtn', root).onclick = async () => {
     const files = $('#mediaFiles', root).files;
-    if (!files.length) return toast('اختر صور أو فيديو أولاً', true);
+    if (!files.length) return toast('اختر ملف أولاً', true);
     const fd = new FormData(); for (const f of files) fd.append('files', f);
     $('#upMsg', root).textContent = 'جاري الرفع...';
     try { const r = await api(`/api/media/${mod}/${id}`, { method: 'POST', body: fd }); $('#upMsg', root).textContent = `تم رفع ${r.count} ملف`; $('#mediaFiles', root).value = ''; load(); S.reload && S.reload(); }
@@ -693,7 +694,7 @@ async function shareDialog(id) {
       ${offers.map((o) => `<div style="margin-top:6px"><span class="badge warn">عرض: ${esc(o.title)} - ${money(o.price)}</span></div>`).join('')}
     </div>
     ${media.length ? `<div class="media-grid" style="margin-bottom:14px">${media.map((m) => `<div class="media-item">${m.kind === 'video' ? `<video src="${m.url}" controls playsinline></video>` : `<img src="${m.url}" alt="">`}</div>`).join('')}</div>` : '<p class="muted">ارفع صور أو فيديو للعقار من نافذة العقار حتى تطلع هنا للزبون.</p>'}
-    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">${spec('أقرب نقطة دالة', p.landmark)}${spec('المساحة', p.area_m2 ? p.area_m2 + ' م²' : '')}${spec('مساحة البناء', p.building_area ? p.building_area + ' م²' : '')}${spec('عدد الطوابق', p.floors_count)}${spec('الواجهة', p.facade !== 'غير محدد' ? p.facade : '')}${spec('نوع السند', p.deed_type !== 'غير محدد' ? p.deed_type : '')}${spec('عمر البناء', p.building_age ? p.building_age + ' سنة' : '')}${spec('موقف سيارة', p.parking)}${spec('الخدمات', p.services)}${spec('الغرف', p.rooms)}${spec('الحمامات', p.bathrooms)}${spec('الطابق', p.floor)}${spec('مؤثث', p.furnished)}</div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px">${spec('أقرب نقطة دالة', p.landmark)}${spec('المساحة', p.area_m2 ? p.area_m2 + ' م²' : '')}${spec('مساحة البناء', p.building_area ? p.building_area + ' م²' : '')}${spec('عدد الطوابق', p.floors_count)}${spec('الواجهة', p.facade !== 'غير محدد' ? p.facade : '')}${spec('موقف سيارة', p.parking)}${spec('الخدمات', p.services)}${spec('الغرف', p.rooms)}${spec('الحمامات', p.bathrooms)}${spec('الطابق', p.floor)}${spec('مؤثث', p.furnished)}</div>
     ${p.description ? `<p style="white-space:pre-line">${esc(p.description)}</p>` : ''}
     ${ll ? `<div style="margin-top:10px">${iraqSvg([{ ll, r: 9, color: '#c0392b' }], false)}</div>` : ''}
     <div class="toolbar" style="margin-top:14px">
