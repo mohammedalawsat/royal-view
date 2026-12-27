@@ -42,8 +42,10 @@
     if (m && m[1]) { k = m[1]; tail = m[2]; out = lookup(k); }
     if (out == null) {
       // رمز أو إيموجي قبل النص
-      const pm = k.match(/^([^\p{L}\p{N}]+)(.+)$/u);
-      if (pm) { const x = lookup(pm[2].trim()); if (x != null) out = pm[1] + x; }
+      const pm = (tail ? (k + tail) : k).match(/^([^\p{L}\p{N}]+)(.+)$/u);
+      if (pm) { const x = lookup(pm[2].trim()); if (x != null) { out = pm[1] + x; tail = ''; } }
+      const pm2 = !out && k.match(/^([^\p{L}\p{N}]+)(.+)$/u);
+      if (pm2) { const x = lookup(pm2[2].trim()); if (x != null) out = pm2[1] + x; }
     }
     if (out == null) {
       // نص مركب: نترجم كل قطعة بين الفواصل
