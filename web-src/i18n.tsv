@@ -646,3 +646,34 @@ by Mallooki	by Mallooki	by Mallooki
 لازم ترفق صورة موافقة الأسايش قبل ما تحول العقد إلى رسمي (من خانة المرفقات جوه).	You must attach the Asayish approval photo before making the contract official (attachments section below).	پێویستە وێنەی ڕەزامەندی ئاسایش هاوپێچ بکەیت پێش فەرمیکردنی گرێبەست (بەشی هاوپێچەکان لە خوارەوە).
 لازم ترفق صورة موافقة الأسايش قبل ما تحول العقد إلى رسمي	You must attach the Asayish approval photo before making the contract official	پێویستە وێنەی ڕەزامەندی ئاسایش هاوپێچ بکەیت پێش فەرمیکردنی گرێبەست
 لا توجد ملفات بعد	No files yet	هێشتا هیچ فایلێک نییە
+المسودة	Draft	ڕەشنووس
+موافقة الأسايش	Asayish approval	ڕەزامەندی ئاسایش
+العقد النهائي	Final contract	گرێبەستی کۆتایی
+الخطوة 1: المسودة محفوظة، والعقد بعده مو كامل. اطبع المسودة وديها للأسايش، وبعدين دوس "التالي".	Step 1: the draft is saved and the contract is not complete yet. Print the draft, take it to the Asayish, then press "Next".	هەنگاوی 1: ڕەشنووس پاشەکەوت کرا و گرێبەست هێشتا تەواو نییە. ڕەشنووس چاپ بکە، بیبە بۆ ئاسایش، پاشان "دواتر" دابگرە.
+الخطوة 1: املأ بيانات العقد ودوس "حفظ المسودة".	Step 1: fill in the contract details and press "Save draft".	هەنگاوی 1: زانیارییەکانی گرێبەست پڕ بکەوە و "پاشەکەوتی ڕەشنووس" دابگرە.
+التالي: أرسلت المسودة للأسايش ←	Next: draft sent to Asayish →	دواتر: ڕەشنووس نێردرا بۆ ئاسایش ←
+تاريخ الموافقة	Approval date	بەرواری ڕەزامەندی
+صورة الموافقة (صورة أو PDF)	Approval photo (image or PDF)	وێنەی ڕەزامەندی (وێنە یان PDF)
+تثبيت الموافقة وإصدار العقد النهائي	Confirm approval & issue final contract	چەسپاندنی ڕەزامەندی و دەرکردنی گرێبەستی کۆتایی
+رجوع للمسودة للتعديل	Back to draft to edit	گەڕانەوە بۆ ڕەشنووس بۆ دەستکاری
+إلغاء العقد	Cancel contract	هەڵوەشاندنەوەی گرێبەست
+سبب الرفض (إذا رفضوا)	Rejection reason (if rejected)	هۆی ڕەتکردنەوە (ئەگەر ڕەتیان کردەوە)
+الأسايش رفضوا	Asayish rejected	ئاسایش ڕەتی کردەوە
+حفظ المسودة	Save draft	پاشەکەوتی ڕەشنووس
+طباعة المسودة	Print draft	چاپکردنی ڕەشنووس
+عرض تفاصيل العقد	Show contract details	پیشاندانی وردەکاری گرێبەست
+تفاصيل العقد وتغيير حالته (منتهي / ملغي / مجدد)	Contract details & status change (ended / cancelled / renewed)	وردەکاری گرێبەست و گۆڕینی دۆخ (کۆتایی هات / هەڵوەشاوە / نوێکراوە)
+انتقل العقد لمرحلة موافقة الأسايش	Contract moved to Asayish approval	گرێبەست چووە قۆناغی ڕەزامەندی ئاسایش
+رجع العقد مسودة	Contract returned to draft	گرێبەست گەڕایەوە بۆ ڕەشنووس
+تم إلغاء العقد	Contract cancelled	گرێبەست هەڵوەشێنرایەوە
+تم تسجيل الرفض	Rejection recorded	ڕەتکردنەوە تۆمار کرا
+اكتب رقم موافقة الأسايش وتاريخها	Enter the Asayish approval number and date	ژمارە و بەرواری ڕەزامەندی ئاسایش بنووسە
+تم تثبيت العقد كعقد نهائي	Contract confirmed as final	گرێبەست وەک کۆتایی چەسپێنرا
+إلغاء هذا العقد؟	Cancel this contract?	ئەم گرێبەستە هەڵبوەشێنرێتەوە؟
+رقم العقد:	Contract no.:	ژمارەی گرێبەست:
+النوع:	Type:	جۆر:
+العقار:	Property:	موڵک:
+الطرف الأول:	First party:	لایەنی یەکەم:
+الطرف الثاني:	Second party:	لایەنی دووەم:
+المبلغ:	Amount:	بڕ:
+التاريخ:	Date:	بەروار:

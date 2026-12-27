@@ -331,10 +331,27 @@ async function openForm(mod, id, onSaved) {
   const locked = !!(id && m.lockedIf && Object.entries(m.lockedIf).every(([k, v]) => v.includes(rec[k])) && !(S.user && S.user.role_name === 'مدير النظام'));
   const ro = (f) => readonly || (locked && !(m.lockKeep || []).includes(f.name));
   const locField = m.fields.find((f) => f.type === 'location');
-  const body = `${mod === 'contracts' && id && rec.status === 'مسودة' ? '<div class="stage-banner draft">📝 هذا العقد مسودة — مو رسمي بعد. اطبعه وديه للأسايش وغيّر الحالة إلى "بانتظار موافقة الأسايش".</div>' : ''}
-    ${mod === 'contracts' && rec.status === 'بانتظار موافقة الأسايش' ? '<div class="stage-banner pending">⏳ بانتظار موافقة الأسايش. من يوافقون: اختار "ساري"، اكتب رقم الموافقة وتاريخها، وارفق صورة الموافقة.</div>' : ''}
-    ${mod === 'contracts' && rec.status === 'مرفوض من الأسايش' ? '<div class="stage-banner rejected">⛔ مرفوض من الأسايش. عدّل العقد ورجعه "بانتظار موافقة الأسايش"، أو اختار "ملغي".</div>' : ''}<form id="recForm"><div class="form-grid">
-    ${m.fields.filter((f) => f.type !== 'location').map((f) => `<div data-f="${f.name}" class="${f.type === 'textarea' ? 'wide' : ''}"><label class="f">${esc(f.label)} ${f.required ? '<span class="req">*</span>' : ''}</label>${fieldInput(f, rec[f.name], ro(f) || readonly)}</div>`).join('')}
+  const flow = mod === 'contracts';
+  const stage = !flow ? 0 : !id || rec.status === 'مسودة' ? 1 : ['بانتظار موافقة الأسايش', 'مرفوض من الأسايش'].includes(rec.status) ? 2 : 3;
+  const FLOW_F = ['status', 'asayish_sent', 'asayish_no', 'asayish_date', 'reject_reason'];
+  const hideF = (f) => flow && (stage < 3 ? FLOW_F.includes(f.name) : ['asayish_sent', 'reject_reason'].includes(f.name));
+  const stepper = flow ? `<div class="stepper">${['المسودة', 'موافقة الأسايش', 'العقد النهائي'].map((t, i) => `<div class="step ${i + 1 < stage ? 'done' : i + 1 === stage ? 'active' : ''}"><span>${i + 1 < stage ? '✓' : i + 1}</span>${t}</div>`).join('<div class="step-line"></div>')}</div>
+    ${stage === 1 ? `<div class="stage-banner draft">📝 ${id ? 'الخطوة 1: المسودة محفوظة، والعقد بعده مو كامل. اطبع المسودة وديها للأسايش، وبعدين دوس "التالي".' : 'الخطوة 1: املأ بيانات العقد ودوس "حفظ المسودة".'}</div>
+      ${id && !readonly ? '<div class="flow-actions"><button class="btn primary" type="button" id="toStep2">التالي: أرسلت المسودة للأسايش ←</button></div>' : ''}` : ''}
+    ${stage === 2 ? `<div class="stage-banner ${rec.status === 'مرفوض من الأسايش' ? 'rejected' : 'pending'}">${rec.status === 'مرفوض من الأسايش' ? `⛔ الأسايش رفضوا العقد${rec.reject_reason ? `: ${esc(rec.reject_reason)}` : ''}. عدّل البيانات ودوس "رجوع للمسودة"، أو ألغِ العقد.` : `⏳ الخطوة 2: العقد عند الأسايش${rec.asayish_sent ? ` من ${esc(rec.asayish_sent)}` : ''}. من يوافقون اكتب رقم الموافقة وارفق صورتها.`}</div>
+      ${readonly ? '' : `<div class="appr-box">
+        <div class="form-grid"><div><label class="f">رقم موافقة الأسايش <span class="req">*</span></label><input class="input" id="apNo" value="${esc(rec.asayish_no || '')}"></div>
+        <div><label class="f">تاريخ الموافقة <span class="req">*</span></label><input class="input" type="date" id="apDate" value="${esc(rec.asayish_date || today())}"></div>
+        <div class="wide"><label class="f">صورة الموافقة (صورة أو PDF) <span class="req">*</span></label><input type="file" id="apFile" accept="image/*,application/pdf"></div></div>
+        <div class="flow-actions"><button class="btn primary" type="button" id="apOk">✅ تثبيت الموافقة وإصدار العقد النهائي</button>
+          <button class="btn" type="button" id="toDraft">↩️ رجوع للمسودة للتعديل</button>
+          ${rec.status === 'مرفوض من الأسايش' ? '<button class="btn danger" type="button" id="toCancel">إلغاء العقد</button>' : '<input class="input" id="rjReason" placeholder="سبب الرفض (إذا رفضوا)" style="max-width:220px"><button class="btn danger" type="button" id="apNo2">⛔ الأسايش رفضوا</button>'}</div></div>`}` : ''}
+    ${stage === 3 ? `<div class="stage-banner final">✅ الخطوة 3: عقد ${esc(rec.contract_type || 'إيجار')} نهائي رسمي${rec.asayish_no ? ` — موافقة الأسايش رقم ${esc(rec.asayish_no)}${rec.asayish_date ? ` بتاريخ ${esc(rec.asayish_date)}` : ''}` : ''}. اطبع الفورما النهائية من زر "العقد النهائي" جوه.</div>` : ''}` : '';
+  const summary = flow && stage > 1 ? `<div class="cf-summary"><div><b>رقم العقد:</b> ${esc(rec.contract_no || '')}</div><div><b>النوع:</b> ${esc(rec.contract_type || 'إيجار')}</div>
+    <div class="wide"><b>العقار:</b> ${esc(refLabel('properties', rec.property_id) || '')}</div><div><b>الطرف الأول:</b> ${esc(refLabel('owners', rec.owner_id) || '')}</div><div><b>الطرف الثاني:</b> ${esc(refLabel('clients', rec.client_id) || '')}</div>
+    <div><b>المبلغ:</b> ${rec.contract_type === 'بيع' ? amountText(rec.sale_price, rec.currency) : rec.contract_type === 'أخرى' ? amountText(rec.contract_value, rec.currency) : amountText(rec.rent_amount, rec.currency) + ' / ' + esc(rec.payment_cycle || '')}</div><div><b>التاريخ:</b> ${esc(rec.start_date || '')}</div></div>` : '';
+  const body = `${stepper}${summary}${flow && stage > 1 ? `<details class="cf-details"><summary>${stage === 3 ? 'تفاصيل العقد وتغيير حالته (منتهي / ملغي / مجدد)' : 'عرض تفاصيل العقد'}</summary>` : ''}<form id="recForm"><div class="form-grid">
+    ${m.fields.filter((f) => f.type !== 'location' && !hideF(f)).map((f) => `<div data-f="${f.name}" class="${f.type === 'textarea' ? 'wide' : ''}"><label class="f">${esc(f.label)} ${f.required ? '<span class="req">*</span>' : ''}</label>${fieldInput(f, rec[f.name], ro(f) || readonly)}</div>`).join('')}
     </div>
     ${locField ? `<div class="section-title">📍 ${esc(locField.label)}</div>${fieldInput(locField, rec[locField.name], readonly)}
       ${readonly ? '' : `<div class="map-search"><input class="input" id="mapQ" placeholder="ابحث عن مدينة أو منطقة في العراق... مثال: الكرادة، بغداد"><button type="button" class="btn" id="mapQBtn">بحث</button></div>`}
@@ -345,21 +362,42 @@ async function openForm(mod, id, onSaved) {
     ${m.media ? `<div class="section-title">🎬 الصور والفيديو للزبون</div>
       ${id ? `${readonly ? '' : `<input type="file" id="mediaFiles" multiple accept="image/*,video/*"> <button class="btn sm" id="uploadBtn" type="button">رفع</button> <span class="muted" id="upMsg"></span>`}
       <div class="media-grid" id="mediaGrid"></div>` : `<input type="file" id="mediaFiles" multiple accept="image/*,video/*"> <div class="muted">اختار الصور والفيديو وتنرفع ويه الحفظ.</div>`}` : ''}
-    ${m.attachments ? `<div class="section-title">📎 ${typeof m.attachments === 'string' ? esc(m.attachments) : 'المرفقات (صورة الهوية، الإقامة، أو أي PDF)'}</div>
+    ${flow && stage > 1 ? '</details>' : ''}
+    ${m.attachments && !(flow && stage < 3) ? `<div class="section-title">📎 ${typeof m.attachments === 'string' ? esc(m.attachments) : 'المرفقات (صورة الهوية، الإقامة، أو أي PDF)'}</div>
       ${id ? `${readonly ? '' : `<input type="file" id="mediaFiles" multiple accept="image/*,application/pdf"> <button class="btn sm" id="uploadBtn" type="button">رفع</button> <span class="muted" id="upMsg"></span>`}
       <div class="media-grid" id="mediaGrid"></div>` : `<input type="file" id="mediaFiles" multiple accept="image/*,application/pdf"> <div class="muted">اختار الملفات وتنرفع ويه الحفظ.</div>`}` : ''}
-    ${mod === 'contracts' ? (locked ? '<div class="flow-note ok">🔒 هذا عقد رسمي مثبت بموافقة الأسايش. تقدر تغير الحالة والملاحظات بس. للتعديل الكامل: مدير النظام، أو ألغِ العقد وسوّي عقد جديد.</div>' : '<div class="flow-note">مراحل العقد: مسودة ← بانتظار موافقة الأسايش ← ساري (رسمي). العقد ما يأثر على العقار والحسابات والعمولة إلا بعد ما تكتب رقم موافقة الأسايش وترفق صورتها وتحوله ساري.</div>') : ''}
+    ${flow && locked ? '<div class="flow-note ok">🔒 هذا عقد رسمي مثبت بموافقة الأسايش. تقدر تغير الحالة والملاحظات بس. للتعديل الكامل: مدير النظام، أو ألغِ العقد وسوّي عقد جديد.</div>' : ''}
     <div class="error-msg" id="formErr"></div>`;
   const shareBtns = mod === 'properties' && id ? `<button class="btn" type="button" id="shareBtn">🔗 رابط للزبون / مشاركة</button>${rec.facebook_url ? `<a class="btn fb" href="${esc(rec.facebook_url)}" target="_blank" rel="noopener">بوست الفيسبوك ↗</a>` : ''}` : '';
   const DOC_LABELS = { contract: '📄 طباعة العقد', invoice: '🧾 فاتورة', receipt: '🖨️ طباعة الوصل', voucher: '🖨️ طباعة السند' };
-  const docBtns = id ? (m.docs || []).map((d) => `<button class="btn" type="button" data-doc="${d}">${DOC_LABELS[d]}</button>`).join('') : '';
-  const foot = `${readonly ? '' : '<button class="btn primary" id="saveBtn">حفظ</button>'}<button class="btn" data-close>إغلاق</button>${docBtns}${shareBtns}`;
+  if (flow) DOC_LABELS.contract = stage === 3 ? `📄 العقد النهائي (${rec.contract_type || 'إيجار'})` : '🖨️ طباعة المسودة';
+  const docBtns = id ? (m.docs || []).filter((d) => !(flow && stage < 3 && d !== 'contract')).map((d) => `<button class="btn ${flow && stage === 3 && d === 'contract' ? 'primary big-print' : ''}" type="button" data-doc="${d}">${DOC_LABELS[d]}</button>`).join('') : '';
+  const foot = `${readonly || stage === 2 ? '' : `<button class="btn ${flow && stage === 3 ? '' : 'primary'}" id="saveBtn">${flow && stage === 1 ? 'حفظ المسودة' : 'حفظ'}</button>`}<button class="btn" data-close>إغلاق</button>${docBtns}${shareBtns}`;
   const md = modal(id ? `${m.single} #${id}` : `إضافة ${m.single}`, body, { foot });
   const form = $('#recForm', md.el);
 
   if (locField) setupPicker(md.el, form, locField, readonly);
-  if ((m.media || m.attachments) && id) setupMedia(md.el, mod, id, readonly);
+  if ((m.media || m.attachments) && id && $('#mediaGrid', md.el)) setupMedia(md.el, mod, id, readonly);
   if ($('#shareBtn', md.el)) $('#shareBtn', md.el).onclick = () => shareDialog(id);
+  if (flow && id && !readonly) {
+    const step = async (body, msg) => {
+      try { await api(`/api/data/${mod}/${id}`, { method: 'PUT', body }); toast(msg); md.close(); S.lookups = {}; onSaved && onSaved(); openForm(mod, id, onSaved); }
+      catch (e) { $('#formErr', md.el).textContent = e.message; }
+    };
+    const on = (sel, fn) => { const b = $(sel, md.el); if (b) b.onclick = fn; };
+    on('#toStep2', () => step({ status: 'بانتظار موافقة الأسايش', asayish_sent: today() }, 'انتقل العقد لمرحلة موافقة الأسايش'));
+    on('#toDraft', () => step({ status: 'مسودة' }, 'رجع العقد مسودة'));
+    on('#toCancel', async () => { if (await confirmBox('إلغاء هذا العقد؟')) step({ status: 'ملغي' }, 'تم إلغاء العقد'); });
+    on('#apNo2', () => step({ status: 'مرفوض من الأسايش', reject_reason: $('#rjReason', md.el).value }, 'تم تسجيل الرفض'));
+    on('#apOk', async () => {
+      const no = $('#apNo', md.el).value.trim(); const dt = $('#apDate', md.el).value; const f = $('#apFile', md.el).files;
+      if (!no || !dt) return ($('#formErr', md.el).textContent = 'اكتب رقم موافقة الأسايش وتاريخها');
+      try {
+        if (f.length) { const fd = new FormData(); fd.append('files', f[0]); await api(`/api/media/${mod}/${id}`, { method: 'POST', body: fd }); }
+        await step({ status: 'ساري', asayish_no: no, asayish_date: dt }, 'تم تثبيت العقد كعقد نهائي');
+      } catch (e) { $('#formErr', md.el).textContent = e.message; }
+    });
+  }
   autoFill(mod, form);
   setupCurrency(form);
   setupShowIf(form, m);
@@ -370,7 +408,7 @@ async function openForm(mod, id, onSaved) {
     listSavedDocs(holder, mod, id);
   }
 
-  if (!readonly) $('#saveBtn', md.el).onclick = async () => {
+  if ($('#saveBtn', md.el)) $('#saveBtn', md.el).onclick = async () => {
     const data = {};
     for (const f of m.fields) {
       const el = form.elements[f.name]; if (!el || f.computed) continue;
