@@ -251,3 +251,17 @@ html[dir="ltr"] .media-item .del { left: auto; right: 6px; }
 .cform .cf-draft { border: 2px dashed #c0392b; color: #c0392b; text-align: center; font-weight: 800; padding: 4px; margin-bottom: 8px; }
 .cform.draft::after { content: 'مسودة'; position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: 120px; font-weight: 900; color: rgba(192,57,43,.08); transform: rotate(-25deg); pointer-events: none; }
 .cform .cf-appr { text-align: center; font-weight: 700; color: #0f5c4d; margin-bottom: 6px; }
+.badge.draft { background: #fff1c2; color: #8a5a00; border: 1px dashed #d9a400; font-weight: 700; }
+.badge.pending { background: #ffe2c6; color: #a04a00; font-weight: 700; }
+tr.row-draft td { background: repeating-linear-gradient(-45deg, #fffbea, #fffbea 10px, #fff4cc 10px, #fff4cc 20px) !important; }
+tr.row-pending td { background: #fff1e3 !important; }
+tr.row-rejected td { background: #fdeceb !important; }
+.stat.draft { border: 2px dashed #d9a400; background: #fffbea; }
+.stat.pending { border: 2px solid #f0a050; background: #fff4e8; }
+.stage-banner { margin: 10px 0 4px; padding: 12px 14px; border-radius: 10px; font-weight: 700; font-size: 14px; }
+.stage-banner.draft { background: repeating-linear-gradient(-45deg, #fffbea, #fffbea 12px, #fff1c2 12px, #fff1c2 24px); border: 2px dashed #d9a400; color: #7a4f00; }
+.stage-banner.pending { background: #fff1e3; border: 2px solid #f0a050; color: #8a3f00; }
+.stage-banner.rejected { background: #fdeceb; border: 2px solid #e08a80; color: #a12a1d; }
+.cform.draft { outline: 6px dashed rgba(192,57,43,.35); outline-offset: -14px; }
+.cform.draft::after { color: rgba(192,57,43,.13) !important; font-size: 150px !important; }
+.cform .cf-draft { font-size: 18px; background: #fdeceb; }

@@ -141,6 +141,7 @@ app.get('/api/dashboard', auth, (req, res) => {
       rented: one("SELECT COUNT(*) n FROM properties WHERE status = 'مؤجر'").n,
       sold: one("SELECT COUNT(*) n FROM properties WHERE status = 'مباع'").n,
       activeContracts: one("SELECT COUNT(*) n FROM contracts WHERE status = 'ساري'").n,
+      draftContracts: one("SELECT COUNT(*) n FROM contracts WHERE status = 'مسودة'").n, pendingContracts: one("SELECT COUNT(*) n FROM contracts WHERE status = 'بانتظار موافقة الأسايش'").n,
       activeOffers: one("SELECT COUNT(*) n FROM offers WHERE status = 'فعال'").n,
       activeDiscounts: one("SELECT COUNT(*) n FROM discounts WHERE active = 'نعم'").n,
       owners: one('SELECT COUNT(*) n FROM owners').n,
@@ -533,6 +534,7 @@ app.put('/api/data/:module/:id', auth, modParam, (req, res, next) => need(req.pa
   if (lk && Object.entries(lk).every(([k, v]) => v.includes(existing[k])) && req.user.role_name !== 'مدير النظام') for (const k of Object.keys(out)) if (!(modules[mod].lockKeep || []).includes(k)) delete out[k];
   computeFields(mod, out, existing);
   errors.push(...checkRequired(mod, { ...existing, ...out }));
+  if (modules[mod].needApprovalFile && lk) { const off = (r) => Object.entries(lk).every(([k, v]) => v.includes(r[k])); if (!off(existing) && off({ ...existing, ...out }) && !db.prepare('SELECT 1 FROM media WHERE module = ? AND record_id = ?').get(mod, id)) errors.push('لازم ترفق صورة موافقة الأسايش قبل ما تحول العقد إلى رسمي'); }
   if (errors.length) return res.status(400).json({ error: errors.join('، ') });
   out.updated_at = new Date().toISOString().replace('T', ' ').slice(0, 19);
   const cols = Object.keys(out);

@@ -165,8 +165,9 @@ function refLabel(ref, id) {
 function statusBadge(v) {
   const map = { 'متاح': 'ok', 'فعال': 'ok', 'ساري': 'ok', 'مكتمل': 'ok', 'مستلمة': 'ok', 'نعم': 'ok',
     'مؤجر': 'info', 'مجدد': 'info', 'قيد الإجراء': 'warn', 'محجوز': 'warn', 'قيد الصيانة': 'warn', 'غير مستلمة': 'warn', 'متوقف': 'warn',
-    'مباع': 'danger', 'منتهي': 'danger', 'ملغي': 'danger', 'لا': 'danger' };
-  return `<span class="badge ${map[v] || ''}">${esc(v)}</span>`;
+    'مباع': 'danger', 'منتهي': 'danger', 'ملغي': 'danger', 'لا': 'danger', 'مرفوض من الأسايش': 'danger', 'بانتظار موافقة الأسايش': 'pending', 'مسودة': 'draft' };
+  const ic = { 'مسودة': '📝 ', 'بانتظار موافقة الأسايش': '⏳ ', 'مرفوض من الأسايش': '⛔ ', 'ساري': '✅ ' }[v] || '';
+  return `<span class="badge ${map[v] || ''}">${ic}${esc(v)}</span>`;
 }
 
 function daysBadge(d) {
@@ -198,6 +199,8 @@ async function renderDashboard(c) {
     ${st('عقارات مباعة', d.counts.sold)}
     ${st('سعر الدولار اليوم', fmt(S.rate) + ' د.ع', 'gold')}
     ${st('عقود سارية', d.counts.activeContracts)}
+    ${d.counts.draftContracts != null ? st('📝 مسودات عقود', d.counts.draftContracts, d.counts.draftContracts ? 'draft' : '') : ''}
+    ${d.counts.pendingContracts != null ? st('⏳ بانتظار موافقة الأسايش', d.counts.pendingContracts, d.counts.pendingContracts ? 'pending' : '') : ''}
     ${st('عروض فعالة', d.counts.activeOffers)}
     ${st('خصومات فعالة', d.counts.activeDiscounts)}
     ${st('الملاك / العملاء', d.counts.owners + ' / ' + d.counts.clients)}
@@ -259,7 +262,10 @@ async function renderModule(c, mod) {
 }
 
 function listFields(mod) {
-  return S.modules[mod].fields.filter((f) => f.list);
+  const l = S.modules[mod].fields.filter((f) => f.list);
+  const st = l.findIndex((f) => f.name === 'status');
+  if (mod === 'contracts' && st > 2) l.splice(2, 0, ...l.splice(st, 1));
+  return l;
 }
 
 function drawTable(mod, rows) {
@@ -268,7 +274,7 @@ function drawTable(mod, rows) {
   if (!rows.length) { area.innerHTML = '<div class="table-wrap"><div class="empty">لا توجد بيانات بعد</div></div>'; return; }
   const extraHead = mod === 'contracts' ? '<th>المتبقي</th>' : mod === 'sales' ? '<th>المتبقي على المشتري</th>' : mod === 'properties' ? '<th>صور/فيديو</th>' : '';
   area.innerHTML = `<div class="table-wrap"><table><thead><tr><th>#</th>${fields.map((f) => `<th>${esc(f.label)}</th>`).join('')}${extraHead}<th class="actions"></th></tr></thead>
-    <tbody>${rows.map((r) => `<tr data-id="${r.id}"><td>${r.id}</td>${fields.map((f) => `<td>${cellValue(f, r)}</td>`).join('')}
+    <tbody>${rows.map((r) => `<tr data-id="${r.id}" class="${mod === 'contracts' ? ({ 'مسودة': 'row-draft', 'بانتظار موافقة الأسايش': 'row-pending', 'مرفوض من الأسايش': 'row-rejected' }[r.status] || '') : ''}"><td>${r.id}</td>${fields.map((f) => `<td>${cellValue(f, r)}</td>`).join('')}
       ${mod === 'contracts' ? `<td>${r.status === 'ساري' || r.status === 'منتهي' ? daysBadge(r.days_left) : ''}</td>` : ''}
       ${mod === 'sales' ? `<td>${money(r.remaining)}</td>` : ''}
       ${mod === 'properties' ? `<td>${r.media_count ? `<span class="badge info">${r.media_count}</span>` : ''}</td>` : ''}
@@ -325,7 +331,9 @@ async function openForm(mod, id, onSaved) {
   const locked = !!(id && m.lockedIf && Object.entries(m.lockedIf).every(([k, v]) => v.includes(rec[k])) && !(S.user && S.user.role_name === 'مدير النظام'));
   const ro = (f) => readonly || (locked && !(m.lockKeep || []).includes(f.name));
   const locField = m.fields.find((f) => f.type === 'location');
-  const body = `<form id="recForm"><div class="form-grid">
+  const body = `${mod === 'contracts' && id && rec.status === 'مسودة' ? '<div class="stage-banner draft">📝 هذا العقد مسودة — مو رسمي بعد. اطبعه وديه للأسايش وغيّر الحالة إلى "بانتظار موافقة الأسايش".</div>' : ''}
+    ${mod === 'contracts' && rec.status === 'بانتظار موافقة الأسايش' ? '<div class="stage-banner pending">⏳ بانتظار موافقة الأسايش. من يوافقون: اختار "ساري"، اكتب رقم الموافقة وتاريخها، وارفق صورة الموافقة.</div>' : ''}
+    ${mod === 'contracts' && rec.status === 'مرفوض من الأسايش' ? '<div class="stage-banner rejected">⛔ مرفوض من الأسايش. عدّل العقد ورجعه "بانتظار موافقة الأسايش"، أو اختار "ملغي".</div>' : ''}<form id="recForm"><div class="form-grid">
     ${m.fields.filter((f) => f.type !== 'location').map((f) => `<div data-f="${f.name}" class="${f.type === 'textarea' ? 'wide' : ''}"><label class="f">${esc(f.label)} ${f.required ? '<span class="req">*</span>' : ''}</label>${fieldInput(f, rec[f.name], ro(f) || readonly)}</div>`).join('')}
     </div>
     ${locField ? `<div class="section-title">📍 ${esc(locField.label)}</div>${fieldInput(locField, rec[locField.name], readonly)}
@@ -337,10 +345,10 @@ async function openForm(mod, id, onSaved) {
     ${m.media ? `<div class="section-title">🎬 الصور والفيديو للزبون</div>
       ${id ? `${readonly ? '' : `<input type="file" id="mediaFiles" multiple accept="image/*,video/*"> <button class="btn sm" id="uploadBtn" type="button">رفع</button> <span class="muted" id="upMsg"></span>`}
       <div class="media-grid" id="mediaGrid"></div>` : `<input type="file" id="mediaFiles" multiple accept="image/*,video/*"> <div class="muted">اختار الصور والفيديو وتنرفع ويه الحفظ.</div>`}` : ''}
-    ${m.attachments ? `<div class="section-title">📎 المرفقات (صورة الهوية، الإقامة، أو أي PDF)</div>
+    ${m.attachments ? `<div class="section-title">📎 ${typeof m.attachments === 'string' ? esc(m.attachments) : 'المرفقات (صورة الهوية، الإقامة، أو أي PDF)'}</div>
       ${id ? `${readonly ? '' : `<input type="file" id="mediaFiles" multiple accept="image/*,application/pdf"> <button class="btn sm" id="uploadBtn" type="button">رفع</button> <span class="muted" id="upMsg"></span>`}
       <div class="media-grid" id="mediaGrid"></div>` : `<input type="file" id="mediaFiles" multiple accept="image/*,application/pdf"> <div class="muted">اختار الملفات وتنرفع ويه الحفظ.</div>`}` : ''}
-    ${mod === 'contracts' ? (locked ? '<div class="flow-note ok">🔒 هذا عقد رسمي مثبت بموافقة الأسايش. تقدر تغير الحالة والملاحظات بس. للتعديل الكامل: مدير النظام، أو ألغِ العقد وسوّي عقد جديد.</div>' : '<div class="flow-note">مراحل العقد: مسودة ← بانتظار موافقة الأسايش ← ساري (رسمي). العقد ما يأثر على العقار والحسابات والعمولة إلا بعد ما تكتب رقم موافقة الأسايش وتحوله ساري.</div>') : ''}
+    ${mod === 'contracts' ? (locked ? '<div class="flow-note ok">🔒 هذا عقد رسمي مثبت بموافقة الأسايش. تقدر تغير الحالة والملاحظات بس. للتعديل الكامل: مدير النظام، أو ألغِ العقد وسوّي عقد جديد.</div>' : '<div class="flow-note">مراحل العقد: مسودة ← بانتظار موافقة الأسايش ← ساري (رسمي). العقد ما يأثر على العقار والحسابات والعمولة إلا بعد ما تكتب رقم موافقة الأسايش وترفق صورتها وتحوله ساري.</div>') : ''}
     <div class="error-msg" id="formErr"></div>`;
   const shareBtns = mod === 'properties' && id ? `<button class="btn" type="button" id="shareBtn">🔗 رابط للزبون / مشاركة</button>${rec.facebook_url ? `<a class="btn fb" href="${esc(rec.facebook_url)}" target="_blank" rel="noopener">بوست الفيسبوك ↗</a>` : ''}` : '';
   const DOC_LABELS = { contract: '📄 طباعة العقد', invoice: '🧾 فاتورة', receipt: '🖨️ طباعة الوصل', voucher: '🖨️ طباعة السند' };
@@ -369,16 +377,18 @@ async function openForm(mod, id, onSaved) {
       const box = form.querySelector(`[data-f="${f.name}"]`);
       data[f.name] = box && box.style.display === 'none' ? '' : el.value; // الحقول المخفية ما تنحفظ
     }
+    const pick = $('#mediaFiles', md.el);
+    const upload = async (rid) => { if (!pick || !pick.files.length) return; const fd = new FormData(); for (const f of pick.files) fd.append('files', f); await api(`/api/media/${mod}/${rid}`, { method: 'POST', body: fd }); pick.value = ''; };
+    if (m.needApprovalFile && m.lockedIf && Object.entries(m.lockedIf).every(([k, v]) => v.includes(data[k])) && !(pick && pick.files.length) && !$$('#mediaGrid .media-item', md.el).length) {
+      $('#formErr', md.el).textContent = 'لازم ترفق صورة موافقة الأسايش قبل ما تحول العقد إلى رسمي (من خانة المرفقات جوه).'; return;
+    }
     try {
       $('#saveBtn', md.el).disabled = true;
+      if (id) await upload(id);
       if (id) { await api(`/api/data/${mod}/${id}`, { method: 'PUT', body: data }); toast('تم الحفظ'); md.close(); }
       else {
         const r = await api(`/api/data/${mod}`, { method: 'POST', body: data });
-        const pick = $('#mediaFiles', md.el);
-        if (pick && pick.files.length) {
-          const fd = new FormData(); for (const f of pick.files) fd.append('files', f);
-          try { await api(`/api/media/${mod}/${r.id}`, { method: 'POST', body: fd }); } catch (e) { toast('انحفظ بس الملفات ما انرفعت: ' + e.message, true); }
-        }
+        try { await upload(r.id); } catch (e) { toast('انحفظ بس الملفات ما انرفعت: ' + e.message, true); }
         toast('تمت الإضافة');
         md.close();
       }
@@ -553,7 +563,7 @@ async function setupMedia(root, mod, id, readonly) {
       : m.kind === 'video'
       ? `<video src="/uploads/${esc(m.filename)}" controls preload="metadata"></video>`
       : `<a href="/uploads/${esc(m.filename)}" target="_blank"><img src="/uploads/${esc(m.filename)}" alt=""></a>`}
-      ${readonly ? '' : `<button class="del" data-mid="${m.id}">حذف</button>`}</div>`).join('') : '<div class="muted">لا توجد صور أو فيديو بعد</div>';
+      ${readonly ? '' : `<button class="del" data-mid="${m.id}">حذف</button>`}</div>`).join('') : '<div class="muted">لا توجد ملفات بعد</div>';
     $$('[data-mid]', grid).forEach((b) => b.onclick = async () => {
       if (!(await confirmBox('حذف هذا الملف؟'))) return;
       await api('/api/media/' + b.dataset.mid, { method: 'DELETE' });

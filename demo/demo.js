@@ -338,7 +338,7 @@ async function handle(method, path, q, body) {
     const out = {
       alertDays: days,
       counts: { properties: T.properties.length, available: cnt(T.properties, (p) => p.status === 'متاح'), rented: cnt(T.properties, (p) => p.status === 'مؤجر'), sold: cnt(T.properties, (p) => p.status === 'مباع'),
-        activeContracts: cnt(T.contracts, (c) => c.status === 'ساري'), activeOffers: cnt(T.offers, (o) => o.status === 'فعال'), activeDiscounts: cnt(T.discounts, (d) => d.active === 'نعم'), owners: T.owners.length, clients: T.clients.length },
+        activeContracts: cnt(T.contracts, (c) => c.status === 'ساري'), draftContracts: cnt(T.contracts, (c) => c.status === 'مسودة'), pendingContracts: cnt(T.contracts, (c) => c.status === 'بانتظار موافقة الأسايش'), activeOffers: cnt(T.offers, (o) => o.status === 'فعال'), activeDiscounts: cnt(T.discounts, (d) => d.active === 'نعم'), owners: T.owners.length, clients: T.clients.length },
       money: {
         salesMonth: sum(T.sales.filter((s) => s.status !== 'ملغي' && (s.sale_date || '').slice(0, 7) === month), (x) => iq(x.final_price, x.currency, x.exchange_rate)),
         paymentsMonth: sum(T.payments.filter((p) => (p.pay_date || '').slice(0, 7) === month), (x) => iq(x.amount, x.currency, x.exchange_rate)),
@@ -518,6 +518,7 @@ async function handle(method, path, q, body) {
       const { out, errors } = clean(mod, body || {});
       if (lockedRec(mod, ex) && u.role_name !== 'مدير النظام') for (const k of Object.keys(out)) if (!(m.lockKeep || []).includes(k)) delete out[k];
       compute(mod, out, ex); errors.push(...required(mod, { ...ex, ...out }));
+      if (m.needApprovalFile && !lockedRec(mod, ex) && lockedRec(mod, { ...ex, ...out }) && !DB.files.some((x) => x.kind === 'media' && x.module === mod && x.record_id === id)) errors.push('لازم ترفق صورة موافقة الأسايش قبل ما تحول العقد إلى رسمي');
       if (errors.length) E(400, errors.join('، '));
       const oldSale = ex.sale_id;
       Object.assign(ex, out, { updated_at: nowStamp() }); after(u, mod, id, ex, false);
@@ -665,7 +666,7 @@ async function setupMedia(root, mod, id, readonly) {
     let list = [];
     try { list = await api(`/api/media/${mod}/${id}`); } catch (e) { grid.innerHTML = `<div class="muted">${esc(e.message)}</div>`; return; }
     grid.innerHTML = list.length ? list.map((m) => `<div class="media-item">${m.kind === 'pdf' ? `<a class="pdf-tile" href="${m.url}" target="_blank" rel="noopener">📄<span>${esc(m.original_name || 'PDF')}</span></a>` : m.kind === 'video' ? `<video src="${m.url}" controls preload="metadata" playsinline></video>` : `<a href="${m.url}" target="_blank" rel="noopener"><img src="${m.url}" alt=""></a>`}
-      ${readonly ? '' : `<button class="del" data-mid="${m.id}">حذف</button>`}</div>`).join('') : '<div class="muted">لا توجد صور أو فيديو بعد</div>';
+      ${readonly ? '' : `<button class="del" data-mid="${m.id}">حذف</button>`}</div>`).join('') : '<div class="muted">لا توجد ملفات بعد</div>';
     $$('[data-mid]', grid).forEach((b) => b.onclick = async () => { if (!(await confirmBox('حذف هذا الملف؟'))) return; await api('/api/media/' + b.dataset.mid, { method: 'DELETE' }); load(); });
   };
   if (!readonly) $('#uploadBtn', root).onclick = async () => {

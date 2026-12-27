@@ -159,6 +159,7 @@ const modules = {
     label: 'العقود',
     single: 'عقد',
     lockedIf: { status: ['ساري', 'مكتمل', 'منتهي', 'مجدد'] }, lockKeep: ['status', 'notes', 'end_date'],
+    attachments: 'صورة موافقة الأسايش ومرفقات العقد', needApprovalFile: true,
     icon: '📄',
     display: 'contract_no',
     docs: ['contract', 'invoice'],
