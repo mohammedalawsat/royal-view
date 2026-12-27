@@ -245,3 +245,9 @@ html[dir="ltr"] .media-item .del { left: auto; right: 6px; }
 .cform .cf-clause b { white-space: nowrap; color: #0f5c4d; }
 .cform .cf-signs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 30px; text-align: center; }
 .cform .cf-box { border: 1px dotted #888; padding: 4px; margin-bottom: 40px; font-weight: 700; background: #f6f8f7; }
+.flow-note { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: #fff8e6; border: 1px solid #f0d58a; font-size: 13px; color: #6b5300; }
+.flow-note.ok { background: #e8f5ef; border-color: #9fd4bd; color: #0f5c4d; }
+.cform { position: relative; }
+.cform .cf-draft { border: 2px dashed #c0392b; color: #c0392b; text-align: center; font-weight: 800; padding: 4px; margin-bottom: 8px; }
+.cform.draft::after { content: 'مسودة'; position: absolute; top: 40%; left: 0; right: 0; text-align: center; font-size: 120px; font-weight: 900; color: rgba(192,57,43,.08); transform: rotate(-25deg); pointer-events: none; }
+.cform .cf-appr { text-align: center; font-weight: 700; color: #0f5c4d; margin-bottom: 6px; }

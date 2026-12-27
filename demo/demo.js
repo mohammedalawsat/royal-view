@@ -251,13 +251,14 @@ function compute(mod, rec, ex = {}) {
     const p = DB.t.properties.find((x) => x.id === rec.property_id); if (p) rec.owner_id = p.owner_id;
   }
 }
+const lockedRec = (mod, rec) => { const m = SCH.modules[mod]; return !!(m.lockedIf && Object.entries(m.lockedIf).every(([k, v]) => v.includes(rec[k]))); };
 function after(u, mod, id, rec, isNew) {
   if (mod === 'payments') syncSalePaid(rec.sale_id);
   const setP = (s) => { const p = DB.t.properties.find((x) => x.id === rec.property_id); if (p && s) p.status = s; };
   const ctype = rec.contract_type || 'إيجار';
   if (mod === 'contracts' && rec.property_id && ['ساري', 'مكتمل'].includes(rec.status)) setP(ctype === 'بيع' ? 'مباع' : ctype === 'أخرى' ? null : 'مؤجر');
   if (mod === 'sales' && rec.status === 'مكتمل' && rec.property_id) setP('مباع');
-  if ((mod === 'sales' || mod === 'contracts') && isNew && Number(rec.commission) > 0) {
+  if (Number(rec.commission) > 0 && ((mod === 'sales' && isNew) || (mod === 'contracts' && lockedRec(mod, rec) && !DB.t.commissions.some((c) => c.contract_id === id)))) {
     DB.t.commissions.push({ id: nextId('commissions'), created_at: nowStamp(), created_by: u.id, agent_id: rec.agent_id ?? null, source: mod === 'sales' ? 'بيع' : ['بيع', 'إيجار'].includes(rec.contract_type || 'إيجار') ? (rec.contract_type || 'إيجار') : 'أخرى', sale_id: mod === 'sales' ? id : null, contract_id: mod === 'contracts' ? id : null, party: 'الطرفين', currency: rec.currency || 'دينار', exchange_rate: rec.exchange_rate ?? null, amount: rec.commission, com_date: mod === 'sales' ? rec.sale_date : rec.start_date, paid: 'غير مستلمة', notes: 'سُجلت تلقائياً' });
   }
 }
@@ -515,6 +516,7 @@ async function handle(method, path, q, body) {
       needP(u, mod, 'edit');
       const ex = T.find((x) => x.id === id); if (!ex) E(404, 'غير موجود');
       const { out, errors } = clean(mod, body || {});
+      if (lockedRec(mod, ex) && u.role_name !== 'مدير النظام') for (const k of Object.keys(out)) if (!(m.lockKeep || []).includes(k)) delete out[k];
       compute(mod, out, ex); errors.push(...required(mod, { ...ex, ...out }));
       if (errors.length) E(400, errors.join('، '));
       const oldSale = ex.sale_id;

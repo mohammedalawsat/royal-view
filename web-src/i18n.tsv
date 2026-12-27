@@ -624,3 +624,16 @@ by Mallooki	by Mallooki	by Mallooki
 اختر ملف أولاً	Choose a file first	سەرەتا فایلێک هەڵبژێرە
 الفرع (يطلع بالعقد)	Branch (shown on contract)	لق (لە گرێبەست دەردەکەوێت)
 كاش	Cash	نەقد
+مرحلة / حالة العقد	Contract stage / status	قۆناغ / دۆخی گرێبەست
+مسودة	Draft	ڕەشنووس
+بانتظار موافقة الأسايش	Awaiting Asayish approval	چاوەڕوانی ڕەزامەندی ئاسایش
+مرفوض من الأسايش	Rejected by Asayish	ڕەتکراوە لەلایەن ئاسایش
+تاريخ الإرسال للأسايش	Date sent to Asayish	بەرواری ناردن بۆ ئاسایش
+رقم موافقة الأسايش	Asayish approval no.	ژمارەی ڕەزامەندی ئاسایش
+تاريخ موافقة الأسايش	Asayish approval date	بەرواری ڕەزامەندی ئاسایش
+سبب الرفض	Rejection reason	هۆی ڕەتکردنەوە
+هذا عقد رسمي مثبت بموافقة الأسايش. تقدر تغير الحالة والملاحظات بس. للتعديل الكامل: مدير النظام، أو ألغِ العقد وسوّي عقد جديد.	This is an official contract approved by Asayish. You can only change the status and notes. For full edits: system admin, or cancel it and create a new contract.	ئەمە گرێبەستێکی فەرمییە بە ڕەزامەندی ئاسایش. تەنها دۆخ و تێبینی دەگۆڕدرێن. بۆ گۆڕینی تەواو: بەڕێوەبەری سیستەم، یان هەڵیبوەشێنەوە و گرێبەستێکی نوێ دروست بکە.
+مراحل العقد: مسودة ← بانتظار موافقة الأسايش ← ساري (رسمي). العقد ما يأثر على العقار والحسابات والعمولة إلا بعد ما تكتب رقم موافقة الأسايش وتحوله ساري.	Contract stages: Draft → Awaiting Asayish approval → Active (official). The contract affects the property, accounts and commission only after you enter the Asayish approval number and set it Active.	قۆناغەکانی گرێبەست: ڕەشنووس ← چاوەڕوانی ڕەزامەندی ئاسایش ← کارا (فەرمی). گرێبەست کار ناکاتە سەر موڵک و حساب و کۆمیسیۆن تا ژمارەی ڕەزامەندی ئاسایش نەنووسیت و کارای نەکەیت.
+اختار الصور والفيديو وتنرفع ويه الحفظ.	Choose photos and videos; they upload when you save.	وێنە و ڤیدیۆ هەڵبژێرە؛ لەگەڵ پاشەکەوتکردن بار دەکرێن.
+اختار الملفات وتنرفع ويه الحفظ.	Choose files; they upload when you save.	فایلەکان هەڵبژێرە؛ لەگەڵ پاشەکەوتکردن بار دەکرێن.
+انحفظ بس الملفات ما انرفعت: {x}	Saved, but files were not uploaded: {x}	پاشەکەوت کرا بەڵام فایلەکان بار نەکران: {x}

@@ -422,7 +422,8 @@ function afterSave(req, mod, id, rec, isNew) {
     db.prepare("UPDATE properties SET status = 'مباع' WHERE id = ?").run(rec.property_id);
   }
   // تسجيل العمولة تلقائياً في قسم العمولات
-  if ((mod === 'sales' || mod === 'contracts') && isNew && Number(rec.commission) > 0) {
+  const official = mod === 'contracts' && Object.entries(modules.contracts.lockedIf).every(([k, v]) => v.includes(rec[k]));
+  if (Number(rec.commission) > 0 && ((mod === 'sales' && isNew) || (official && !db.prepare('SELECT 1 FROM commissions WHERE contract_id = ?').get(id)))) {
     db.prepare('INSERT INTO commissions (agent_id, source, sale_id, contract_id, currency, exchange_rate, amount, com_date, paid, notes, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
       .run(rec.agent_id ?? null, mod === 'sales' ? 'بيع' : (['بيع', 'إيجار'].includes(ctype) ? ctype : 'أخرى'), mod === 'sales' ? id : null, mod === 'contracts' ? id : null,
         rec.currency || 'دينار', rec.exchange_rate ?? null, rec.commission, mod === 'sales' ? rec.sale_date : rec.start_date, 'غير مستلمة', 'سُجلت تلقائياً', req.user.id);
@@ -528,6 +529,8 @@ app.put('/api/data/:module/:id', auth, modParam, (req, res, next) => need(req.pa
   const existing = db.prepare(`SELECT * FROM ${mod} WHERE id = ?`).get(id);
   if (!existing) return res.status(404).json({ error: 'غير موجود' });
   const { out, errors } = cleanRecord(mod, req.body || {});
+  const lk = modules[mod].lockedIf;
+  if (lk && Object.entries(lk).every(([k, v]) => v.includes(existing[k])) && req.user.role_name !== 'مدير النظام') for (const k of Object.keys(out)) if (!(modules[mod].lockKeep || []).includes(k)) delete out[k];
   computeFields(mod, out, existing);
   errors.push(...checkRequired(mod, { ...existing, ...out }));
   if (errors.length) return res.status(400).json({ error: errors.join('، ') });

@@ -322,9 +322,11 @@ async function openForm(mod, id, onSaved) {
   await Promise.all([...new Set(m.fields.filter((f) => f.type === 'ref').map((f) => f.ref))].map((r) => lookup(r)));
   const rec = id ? await api(`/api/data/${mod}/${id}`) : {};
   const readonly = id ? !can(mod, 'edit') : !can(mod, 'create');
+  const locked = !!(id && m.lockedIf && Object.entries(m.lockedIf).every(([k, v]) => v.includes(rec[k])) && !(S.user && S.user.role_name === 'مدير النظام'));
+  const ro = (f) => readonly || (locked && !(m.lockKeep || []).includes(f.name));
   const locField = m.fields.find((f) => f.type === 'location');
   const body = `<form id="recForm"><div class="form-grid">
-    ${m.fields.filter((f) => f.type !== 'location').map((f) => `<div data-f="${f.name}" class="${f.type === 'textarea' ? 'wide' : ''}"><label class="f">${esc(f.label)} ${f.required ? '<span class="req">*</span>' : ''}</label>${fieldInput(f, rec[f.name], readonly)}</div>`).join('')}
+    ${m.fields.filter((f) => f.type !== 'location').map((f) => `<div data-f="${f.name}" class="${f.type === 'textarea' ? 'wide' : ''}"><label class="f">${esc(f.label)} ${f.required ? '<span class="req">*</span>' : ''}</label>${fieldInput(f, rec[f.name], ro(f) || readonly)}</div>`).join('')}
     </div>
     ${locField ? `<div class="section-title">📍 ${esc(locField.label)}</div>${fieldInput(locField, rec[locField.name], readonly)}
       ${readonly ? '' : `<div class="map-search"><input class="input" id="mapQ" placeholder="ابحث عن مدينة أو منطقة في العراق... مثال: الكرادة، بغداد"><button type="button" class="btn" id="mapQBtn">بحث</button></div>`}
@@ -334,10 +336,11 @@ async function openForm(mod, id, onSaved) {
     </form>
     ${m.media ? `<div class="section-title">🎬 الصور والفيديو للزبون</div>
       ${id ? `${readonly ? '' : `<input type="file" id="mediaFiles" multiple accept="image/*,video/*"> <button class="btn sm" id="uploadBtn" type="button">رفع</button> <span class="muted" id="upMsg"></span>`}
-      <div class="media-grid" id="mediaGrid"></div>` : '<div class="muted">احفظ العقار أولاً ثم تقدر ترفع الصور والفيديو.</div>'}` : ''}
+      <div class="media-grid" id="mediaGrid"></div>` : `<input type="file" id="mediaFiles" multiple accept="image/*,video/*"> <div class="muted">اختار الصور والفيديو وتنرفع ويه الحفظ.</div>`}` : ''}
     ${m.attachments ? `<div class="section-title">📎 المرفقات (صورة الهوية، الإقامة، أو أي PDF)</div>
       ${id ? `${readonly ? '' : `<input type="file" id="mediaFiles" multiple accept="image/*,application/pdf"> <button class="btn sm" id="uploadBtn" type="button">رفع</button> <span class="muted" id="upMsg"></span>`}
-      <div class="media-grid" id="mediaGrid"></div>` : '<div class="muted">احفظ أولاً ثم تقدر تضيف المرفقات.</div>'}` : ''}
+      <div class="media-grid" id="mediaGrid"></div>` : `<input type="file" id="mediaFiles" multiple accept="image/*,application/pdf"> <div class="muted">اختار الملفات وتنرفع ويه الحفظ.</div>`}` : ''}
+    ${mod === 'contracts' ? (locked ? '<div class="flow-note ok">🔒 هذا عقد رسمي مثبت بموافقة الأسايش. تقدر تغير الحالة والملاحظات بس. للتعديل الكامل: مدير النظام، أو ألغِ العقد وسوّي عقد جديد.</div>' : '<div class="flow-note">مراحل العقد: مسودة ← بانتظار موافقة الأسايش ← ساري (رسمي). العقد ما يأثر على العقار والحسابات والعمولة إلا بعد ما تكتب رقم موافقة الأسايش وتحوله ساري.</div>') : ''}
     <div class="error-msg" id="formErr"></div>`;
   const shareBtns = mod === 'properties' && id ? `<button class="btn" type="button" id="shareBtn">🔗 رابط للزبون / مشاركة</button>${rec.facebook_url ? `<a class="btn fb" href="${esc(rec.facebook_url)}" target="_blank" rel="noopener">بوست الفيسبوك ↗</a>` : ''}` : '';
   const DOC_LABELS = { contract: '📄 طباعة العقد', invoice: '🧾 فاتورة', receipt: '🖨️ طباعة الوصل', voucher: '🖨️ طباعة السند' };
@@ -371,9 +374,13 @@ async function openForm(mod, id, onSaved) {
       if (id) { await api(`/api/data/${mod}/${id}`, { method: 'PUT', body: data }); toast('تم الحفظ'); md.close(); }
       else {
         const r = await api(`/api/data/${mod}`, { method: 'POST', body: data });
+        const pick = $('#mediaFiles', md.el);
+        if (pick && pick.files.length) {
+          const fd = new FormData(); for (const f of pick.files) fd.append('files', f);
+          try { await api(`/api/media/${mod}/${r.id}`, { method: 'POST', body: fd }); } catch (e) { toast('انحفظ بس الملفات ما انرفعت: ' + e.message, true); }
+        }
         toast('تمت الإضافة');
         md.close();
-        if (m.media || m.attachments) openForm(mod, r.id, onSaved); // افتحه مباشرة حتى يرفع الصور والفيديو
       }
       S.lookups = {};
       onSaved && onSaved();
@@ -1023,7 +1030,9 @@ function contractForm(c, p, o, cl, disc, place) {
       <div><div class="cf-title">${esc(title)}</div><div class="cf-co"><img class="cf-logo" src="${window.LOGO_URL || '/logo.svg'}" alt=""><span>${company}</span></div></div>
       <table class="cf-meta"><tr><th>الفرع</th><td>${esc(S.settings.company_branch || S.settings.company_address || S.settings.contract_city || '')}</td></tr>
         <tr><th>رقم العقد</th><td dir="ltr">${esc(c.contract_no || '')}</td></tr><tr><th>التاريخ</th><td>${esc(c.start_date || '')}</td></tr></table></div>`;
-  return { no: c.contract_no, title: `${title} ${c.contract_no || ''}`.trim(), html: `<div class="doc-page cform">${head}
+  const draft = ['مسودة', 'بانتظار موافقة الأسايش', 'مرفوض من الأسايش'].includes(c.status);
+  const appr = c.asayish_no ? `<div class="cf-appr">موافقة الأسايش رقم (${esc(c.asayish_no)}) بتاريخ (${esc(c.asayish_date || '')})</div>` : '';
+  return { no: c.contract_no, title: `${draft ? 'مسودة ' : ''}${title} ${c.contract_no || ''}`.trim(), html: `<div class="doc-page cform${draft ? ' draft' : ''}">${draft ? '<div class="cf-draft">مسودة — غير نافذة لحين موافقة الأسايش</div>' : ''}${head}${appr}
     <div class="cf-fields">${fields.map(([l, v]) => `<div class="cf-row"><b>${l}:</b><span>${v || ''}</span></div>`).join('')}</div>
     <div class="cf-sep"></div>
     <p><b>اتفق الطرفان وهما بكامل الأهلية المعتبرة شرعاً وقانوناً على البنود التالية:</b></p>
@@ -1219,7 +1228,7 @@ function addMonths(dateStr, m) { const d = new Date(dateStr + 'T00:00:00'); d.se
 // استحقاقات العقد لغاية تاريخ معين
 function contractDues(c, upto = today()) {
   const out = [];
-  if (!c.start_date || c.status === 'ملغي') return out;
+  if (!c.start_date || ['ملغي', 'مسودة', 'بانتظار موافقة الأسايش', 'مرفوض من الأسايش'].includes(c.status)) return out;
   const ct = c.contract_type || 'إيجار';
   if (ct === 'بيع' || ct === 'أخرى') {
     const v = ct === 'بيع' ? c.sale_price : c.contract_value;
